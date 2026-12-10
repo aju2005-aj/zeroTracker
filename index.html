@@ -1,0 +1,970 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#020503;color:#c8ffd9}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ZeroTrace</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Fira+Code:wght@400;500;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Malayalam:wght@400;500;700&display=swap">
+<style>
+/* Layout: a citizen "shield" app split into six numbered stalls stations + an About page for judges; one column, station tabs on top */
+:root{
+  --bg:#020503; --surface:#050d08; --surface2:#08160d; --ink:#c8ffd9; --muted:#5fa476; --line:#0f3d22;
+  --brand:#031008; --brand-ink:#c8ffd9; --accent:#00ff66; --accent-soft:#03240f;
+  --good:#00ff66; --good-soft:#03240f; --warn:#ffd400; --warn-soft:#2a2400; --bad:#ff2a55; --bad-soft:#2e0610;
+  --f-display:"Share Tech Mono","Fira Code",ui-monospace,Menlo,monospace; --f-body:"Fira Code","JetBrains Mono",ui-monospace,Menlo,monospace; --f-mono:"JetBrains Mono","Fira Code",ui-monospace,Menlo,monospace;
+  --glow:0,255,102; --hero-bg:#031a0c; --rain:#00ff66;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.2}
+.hero{background:var(--brand);color:var(--brand-ink);margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:28px;border-bottom:3px solid var(--accent)}
+.hero .wrap{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brandrow{display:flex;gap:14px;align-items:center}
+.logo{width:52px;height:52px;flex:none}
+.hero h1{font-size:30px;font-weight:800;letter-spacing:-.01em}
+.hero h1 span{color:var(--accent)}
+.hero p{margin:4px 0 0;opacity:.85;max-width:56ch;font-size:14px}
+.eyebrow{font-family:var(--f-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+.progress{display:flex;gap:6px;align-items:center;font-family:var(--f-mono);font-size:12px}
+.progress i{width:22px;height:8px;border-radius:2px;background:rgba(255,255,255,.18);display:block}
+.progress i.on{background:var(--accent)}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.tabrow{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+.tabrow a{flex:none;display:flex;gap:8px;align-items:center;padding:14px 12px;color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
+.tabrow a b{font-family:var(--f-mono);font-size:11px;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line);color:var(--muted)}
+.tabrow a.done b{background:var(--good);border-color:var(--good);color:var(--surface)}
+.tabrow a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabrow a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{padding-block:28px 56px}
+section.view{display:grid;gap:20px}
+.head{display:grid;gap:6px}
+.head h2{font-size:24px}
+.head p{margin:0;color:var(--muted);max-width:68ch}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:start}
+.grid2>*{min-width:0}
+@media (max-width:820px){.grid2{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:14px}
+.panel h3{font-size:16px}
+.note{background:var(--surface2);border-radius:8px;padding:14px 16px;font-size:14px;color:var(--muted)}
+.note strong{color:var(--ink)}
+label{font-weight:600;font-size:13px}
+.field{display:grid;gap:6px}
+input[type=text],input[type=password],select{font:inherit;width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input.mono{font-family:var(--f-mono);font-size:17px;letter-spacing:.04em}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:inherit;font-weight:600;cursor:pointer;border-radius:8px;padding:10px 16px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+button.ghost{background:transparent}
+button:disabled{opacity:.5;cursor:not-allowed}
+.meter{height:12px;border-radius:6px;background:var(--surface2);overflow:hidden}
+.meter>div{height:100%;width:0;transition:width .3s,background .3s}
+.verdict{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.verdict strong{font-family:var(--f-display);font-size:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--surface2);border-radius:8px;padding:10px 12px}
+.stat span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.stat b{font-family:var(--f-mono);font-size:15px;font-variant-numeric:tabular-nums;word-break:break-word}
+@media (max-width:480px){.stats{grid-template-columns:1fr 1fr}}
+ul.flags{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+ul.flags li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.pill{flex:none;font-family:var(--f-mono);font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:3px 7px;border-radius:4px}
+.p-bad{background:var(--bad-soft);color:var(--bad)} .p-warn{background:var(--warn-soft);color:var(--warn)} .p-good{background:var(--good-soft);color:var(--good)}
+.gen{font-family:var(--f-mono);font-size:16px;background:var(--surface2);border-radius:8px;padding:14px;word-break:break-all;min-height:52px}
+.hashline{font-family:var(--f-mono);font-size:13px;word-break:break-all}
+.hashline .pre{background:var(--accent-soft);color:var(--accent);padding:2px 4px;border-radius:3px;font-weight:700}
+.hashline .suf{color:var(--muted)}
+.result{border-radius:8px;padding:14px 16px;font-weight:500}
+.r-bad{background:var(--bad-soft);color:var(--bad)} .r-good{background:var(--good-soft);color:var(--good)} .r-warn{background:var(--warn-soft);color:var(--warn)}
+.phone{background:var(--ink);color:var(--bg);border-radius:22px;padding:18px;display:grid;gap:10px;max-width:300px;width:100%;justify-self:center}
+.phone .app{font-size:12px;opacity:.7;font-family:var(--f-mono)}
+.phone .code{font-family:var(--f-mono);font-size:38px;font-weight:700;letter-spacing:.12em;text-align:center;font-variant-numeric:tabular-nums}
+.ring{height:6px;border-radius:3px;background:rgba(127,127,127,.35);overflow:hidden}
+.ring div{height:100%;background:var(--accent)}
+.ladder{display:grid;gap:6px}
+.ladder div{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;background:var(--surface2);font-size:14px}
+.sms{background:var(--surface2);border-radius:14px 14px 14px 4px;padding:14px;font-size:14px;max-width:46ch}
+.sms small{display:block;font-family:var(--f-mono);color:var(--muted);margin-bottom:6px}
+.checks{display:grid;gap:8px}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1.5px solid var(--line);border-radius:8px;cursor:pointer;font-weight:500;font-size:14px}
+.check input{margin-top:3px;accent-color:var(--accent);width:18px;height:18px;flex:none}
+.check:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.gauge{display:grid;place-items:center;gap:4px;text-align:center}
+.gauge svg{width:200px;max-width:100%}
+.gauge .num{font-family:var(--f-display);font-size:34px;font-weight:800}
+.perm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.quizq{display:grid;gap:10px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;font-weight:500}
+.opt.right{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.cert{border:2px solid var(--accent);border-radius:12px;padding:28px;text-align:center;display:grid;gap:10px;background:var(--surface);position:relative}
+.cert::before{content:"";position:absolute;inset:6px;border:1px dashed var(--accent);border-radius:8px;pointer-events:none}
+.cert .who{font-family:var(--f-display);font-size:28px;font-weight:800}
+.cert .score{font-family:var(--f-mono);font-size:14px;color:var(--accent)}
+.help{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.help .panel b{font-family:var(--f-display);font-size:26px;color:var(--accent)}
+.arch{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.arch>div{background:var(--surface2);border-radius:8px;padding:14px;font-size:14px}
+.arch h4{margin:0 0 6px;font-family:var(--f-display);font-size:14px}
+@media (max-width:720px){.arch{grid-template-columns:1fr}}
+.prose p{margin:0 0 10px;max-width:70ch}
+.prose ul{margin:0;padding-left:20px;display:grid;gap:6px}
+footer{border-top:1px solid var(--line);padding-block:18px;color:var(--muted);font-size:13px}
+.small{font-size:13px;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== HACKER THEME OVERRIDES ===== */
+body{font-size:14px;background:var(--bg);text-shadow:0 0 1px rgba(var(--glow),.25)}
+#rain{position:fixed;inset:0;width:100%;height:100%;z-index:-1;opacity:.22;pointer-events:none}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
+::selection{background:var(--accent);color:#000}
+.hero{background:linear-gradient(180deg,var(--hero-bg),#020503);border-bottom:1px solid var(--accent);box-shadow:0 0 24px rgba(var(--glow),.25)}
+.hero h1{font-size:34px;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 0 12px rgba(var(--glow),.7)}
+.hero h1 span{color:var(--accent);animation:flick 4s infinite}
+.hero p{opacity:.8}
+.hero p::before{content:"root@zerotrace:~# ";color:var(--accent);font-weight:700}
+.hero p::after{content:"\2588";color:var(--accent);margin-left:3px;animation:blink 1s steps(1) infinite}
+.logo{color:var(--accent);filter:drop-shadow(0 0 6px rgba(var(--glow),.8))}
+.eyebrow{letter-spacing:.18em}
+.eyebrow::before{content:"[ "}.eyebrow::after{content:" ]"}
+.progress i{border-radius:0;background:#0b2a17}
+.progress i.on{box-shadow:0 0 8px var(--accent)}
+nav.tabs{background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{background:var(--bg)}
+.tabrow a b{border-radius:0;border-color:var(--line)}
+.tabrow a:hover{color:var(--accent)}
+.tabrow a[aria-current="page"]{color:var(--accent);text-shadow:0 0 8px var(--accent);background:linear-gradient(180deg,transparent,rgba(var(--glow),.08))}
+.tabrow a.done b{color:#000;box-shadow:0 0 8px var(--accent)}
+.head h2::before{content:"> ";color:var(--accent)}
+.head h2{text-shadow:0 0 10px rgba(var(--glow),.45)}
+.panel,.cert,.stat,.note,.sms,.ladder div,.arch>div,.check{border-radius:2px}
+.panel{border:1px solid var(--line);background:rgba(5,13,8,.88);box-shadow:inset 0 0 0 1px rgba(var(--glow),.04),0 0 18px rgba(var(--glow),.06);position:relative}
+.panel::before{content:"";position:absolute;top:-1px;left:-1px;width:12px;height:12px;border-top:2px solid var(--accent);border-left:2px solid var(--accent)}
+.panel::after{content:"";position:absolute;bottom:-1px;right:-1px;width:12px;height:12px;border-bottom:2px solid var(--accent);border-right:2px solid var(--accent)}
+input[type=text],input[type=password],select{border-radius:2px;background:#000;border-color:var(--line);color:var(--accent);caret-color:var(--accent)}
+input:focus,select:focus{box-shadow:0 0 10px rgba(var(--glow),.45);border-color:var(--accent)}
+button{border-radius:2px;background:transparent;color:var(--accent);border:1px solid var(--accent);text-transform:uppercase;letter-spacing:.08em;font-size:12.5px;transition:.15s}
+button:hover:not(:disabled){background:var(--accent);color:#000;box-shadow:0 0 14px var(--accent)}
+button.primary{background:var(--accent);color:#000}
+button.primary:hover:not(:disabled){background:#000;color:var(--accent)}
+.meter{border-radius:0;background:#06180d;border:1px solid var(--line)}
+.meter>div{box-shadow:0 0 10px currentColor}
+.pill{border-radius:0;border:1px solid currentColor}
+.gen,.sms{background:#000;border:1px dashed var(--line);color:var(--accent)}
+.phone{background:#000;color:var(--accent);border:1px solid var(--accent);border-radius:6px;box-shadow:0 0 20px rgba(var(--glow),.3)}
+.phone .code{text-shadow:0 0 14px var(--accent)}
+.ring{border-radius:0}
+.check:has(input:checked){box-shadow:0 0 10px rgba(var(--glow),.25)}
+.cert{border-style:solid;box-shadow:0 0 30px rgba(var(--glow),.2)}
+.cert::before{border-radius:0}
+.opt.right{box-shadow:0 0 10px rgba(var(--glow),.4)}
+.opt.wrong{box-shadow:0 0 10px rgba(255,42,85,.4)}
+footer{border-top:1px solid var(--line)}
+a{color:var(--accent)}
+@keyframes blink{50%{opacity:0}}
+@keyframes flick{0%,92%,100%{opacity:1}93%{opacity:.4}95%{opacity:1}97%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){#rain{display:none}.hero h1 span,.hero p::after{animation:none}}
+
+/* ===== THREAT STATES: whole UI re-colours with the result ===== */
+:root[data-threat="warn"]{--accent:#ffd400;--accent-soft:#2a2400;--line:#4a3d00;--ink:#fff3b0;--muted:#b3a24a;--surface:#0d0b02;--surface2:#171400;--bg:#050400;--glow:255,212,0;--hero-bg:#1f1a00;--rain:#ffd400}
+:root[data-threat="danger"]{--accent:#ff2a55;--accent-soft:#2e0610;--line:#5a1022;--ink:#ffd0d8;--muted:#c0687a;--surface:#0f0306;--surface2:#1a050b;--bg:#060103;--glow:255,42,85;--hero-bg:#2a0610;--rain:#ff2a55}
+:root[data-threat="danger"] body{animation:alarm 1.4s ease-in-out infinite}
+:root[data-threat="danger"] .hero h1{animation:glitch .35s steps(2) 3}
+:root[data-threat="danger"] .panel{animation:shake .35s 1}
+.status{font-family:var(--f-mono);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:5px 10px;border:1px solid var(--accent);color:var(--accent);box-shadow:0 0 12px rgba(var(--glow),.4);display:inline-flex;gap:8px;align-items:center;margin-top:10px}
+.status::before{content:"";width:8px;height:8px;background:var(--accent);box-shadow:0 0 8px var(--accent);animation:blink 1s steps(1) infinite}
+#gArc{stroke:var(--accent)}
+#expNum{color:var(--accent)!important}
+.flash{position:fixed;inset:0;z-index:60;pointer-events:none;background:rgba(var(--glow),.28);opacity:0;animation:flasho .5s ease-out}
+@keyframes alarm{50%{box-shadow:inset 0 0 90px rgba(255,42,85,.28)}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes glitch{0%{transform:translate(0)}33%{transform:translate(-3px,1px);text-shadow:3px 0 #00e5ff,-3px 0 #ff2a55}66%{transform:translate(3px,-1px)}100%{transform:none}}
+@keyframes flasho{0%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){:root[data-threat="danger"] body,:root[data-threat="danger"] .hero h1,:root[data-threat="danger"] .panel,.flash{animation:none}}
+/* ===== LANGUAGE SWITCH + MALAYALAM TYPOGRAPHY ===== */
+.hero-side{display:grid;gap:14px;justify-items:end}
+.langsw{display:inline-flex;border:1px solid var(--accent);border-radius:2px;overflow:hidden}
+.langsw button{border:0;border-radius:0;padding:8px 14px;font-size:13px;text-transform:none;letter-spacing:.04em;font-family:"Noto Sans Malayalam",var(--f-mono);line-height:1.4}
+.langsw button+button{border-left:1px solid var(--accent)}
+.langsw button[aria-pressed="true"]{background:var(--accent);color:#000;box-shadow:none}
+@media (max-width:820px){.hero-side{justify-items:start}}
+html[lang="ml"]{--f-display:"Noto Sans Malayalam","Share Tech Mono",ui-monospace,sans-serif;--f-body:"Noto Sans Malayalam","Fira Code",ui-monospace,sans-serif}
+html[lang="ml"] body{line-height:1.8}
+html[lang="ml"] h1,html[lang="ml"] h2,html[lang="ml"] h3,html[lang="ml"] h4{line-height:1.5}
+html[lang="ml"] *{letter-spacing:0!important}
+html[lang="ml"] .hero h1{letter-spacing:.06em!important}
+html[lang="ml"] .phone .code{letter-spacing:.12em!important}
+html[lang="ml"] input.mono{letter-spacing:.04em!important}
+html[lang="ml"] .eyebrow,html[lang="ml"] .pill,html[lang="ml"] .status,html[lang="ml"] .stat span,html[lang="ml"] .phone .app,html[lang="ml"] button{font-family:"Noto Sans Malayalam",var(--f-mono)}
+html[lang="ml"] .stat b{font-size:14px}
+</style>
+
+
+
+<canvas id="rain" aria-hidden="true"></canvas>
+<header class="hero">
+  <div class="wrap">
+    <div class="brandrow">
+      <svg class="logo" viewBox="0 0 52 52" aria-hidden="true"><path d="M26 3 L46 10 V25 C46 37 37 45 26 49 C15 45 6 37 6 25 V10 Z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 20 L25 26 L17 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/><path d="M28 33 H36" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg>
+      <div>
+        <div class="eyebrow">CLICK Conclave · Malappuram · KMCT ITM</div>
+        <h1>ZERO<span>TRACE</span></h1>
+        <div class="status" id="sysStatus" role="status" aria-live="polite">System status: secure</div>
+        <div class="eyebrow" style="opacity:1;color:var(--accent);margin-top:8px">Test · Learn · Protect · Leave no trace</div>
+        <p>One citizen platform to test your passwords, practise MFA, measure your identity exposure and audit app privacy. Everything runs on your own device; the only thing sent out is a 5-character hash prefix for the breach check.</p>
+      </div>
+    </div>
+    <div class="hero-side"><div class="langsw" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true" lang="en">English</button><button type="button" data-lang="ml" aria-pressed="false" lang="ml">മലയാളം</button></div><div class="progress" aria-label="Stations completed"><span id="progTxt">0/6</span><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Stations">
+  <div class="wrap tabrow" id="tabs">
+    <a href="#password" data-v="password"><b>1</b>Password Lab</a>
+    <a href="#breach" data-v="breach"><b>2</b>Breach Check</a>
+    <a href="#mfa" data-v="mfa"><b>3</b>MFA Trainer</a>
+    <a href="#exposure" data-v="exposure"><b>4</b>Identity Exposure</a>
+    <a href="#apps" data-v="apps"><b>5</b>App Privacy</a>
+    <a href="#quiz" data-v="quiz"><b>6</b>Hygiene Score</a>
+    <a href="#about" data-v="about"><b>i</b>About the platform</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- 1 PASSWORD -->
+<section class="view" id="v-password">
+  <div class="head"><div class="eyebrow" style="color:var(--accent)">Station 1 · Password security</div><h2>How long would your password survive?</h2><p>Type a password like the one you use. ZeroTrace estimates how fast an attacker with a modern GPU rig could guess it and spots the patterns attackers try first: names, birth years, mobile numbers and keyboard runs.</p></div>
+  <div class="grid2">
+    <div class="panel">
+      <div class="field"><label for="pw">Try a password</label>
+        <div class="row" style="flex-wrap:nowrap"><input id="pw" type="password" class="mono" autocomplete="off" spellcheck="false" value="Kerala@123"><button class="ghost" id="pwShow" type="button">Show</button></div></div>
+      <div class="meter"><div id="pwBar"></div></div>
+      <div class="verdict"><strong id="pwVerdict">—</strong><span class="small" id="pwSub"></span></div>
+      <div class="stats">
+        <div class="stat"><span>Length</span><b id="pwLen">0</b></div>
+        <div class="stat"><span>Est. entropy</span><b id="pwEnt">0 bits</b></div>
+        <div class="stat"><span>Time to crack</span><b id="pwTime">—</b></div>
+      </div>
+      <ul class="flags" id="pwFlags"></ul>
+      <p class="small" style="margin:0">Crack time assumes an offline attack at 10 billion guesses per second against a leaked hash. Online logins with rate limits are slower, but leaks happen.</p>
+    </div>
+    <div class="panel">
+      <h3>Make a stronger one</h3>
+      <p class="small" style="margin:0">A passphrase of random words is long, easy to remember and hard to guess. Words are picked with your browser's secure random generator.</p>
+      <div class="gen" id="genOut" aria-live="polite">—</div>
+      <div class="row"><button class="primary" id="genPhrase" type="button">Passphrase</button><button id="genRand" type="button">Random 16-char</button><button class="ghost" id="genTest" type="button">Test it</button></div>
+      <div class="note"><strong>Golden rules.</strong> One unique password per account. Keep them in a password manager. Never reuse your email password anywhere else, because it resets every other account.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 BREACH -->
+<section class="view" id="v-breach" hidden>
+  <div class="head"><div class="eyebrow" style="color:var(--accent)">Station 2 · Data protection</div><h2>Has this password already leaked?</h2><p>Billions of passwords are already public from old breaches, and attackers try them first. ZeroTrace checks without revealing your password, using a privacy technique called k-anonymity.</p></div>
+  <div class="grid2">
+    <div class="panel">
+      <div class="field"><label for="bp">Password to check</label><input id="bp" type="password" class="mono" autocomplete="off" value="india@123"></div>
+      <div class="row"><button class="primary" id="bpGo" type="button">Check safely</button></div>
+      <div id="bpSteps" class="checks" hidden>
+        <div class="note"><strong>1. Hashed on your device (SHA-1)</strong><div class="hashline" id="bpHash"></div></div>
+        <div class="note"><strong>2. Only the first 5 characters are sent</strong><div class="small">The server sees <span class="hashline"><span class="pre" id="bpPre"></span></span>, a prefix shared by hundreds of unrelated passwords. It cannot tell which one is yours.</div></div>
+        <div class="note"><strong>3. Matching happens here</strong><div class="small">The server returns every leaked hash with that prefix. Your device compares the rest of the hash locally.</div></div>
+      </div>
+      <div id="bpRes" class="result" hidden aria-live="polite"></div>
+      <div id="bpNote" class="small" hidden></div>
+    </div>
+    <div class="panel">
+      <h3>If your password has leaked</h3>
+      <ul class="flags">
+        <li><span class="pill p-bad">Now</span>Change it on every site where you used it, starting with email and banking.</li>
+        <li><span class="pill p-warn">Today</span>Turn on two-step verification (Station 3).</li>
+        <li><span class="pill p-good">Habit</span>Use a password manager so each account gets its own password.</li>
+      </ul>
+      <p class="small" style="margin:0">Live check: this queries the public Pwned Passwords database (haveibeenpwned.com) using the same prefix-only method, so your password never leaves your device. If you are offline, it falls back to a small built-in list of commonly leaked passwords.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 MFA -->
+<section class="view" id="v-mfa" hidden>
+  <div class="head"><div class="eyebrow" style="color:var(--accent)">Station 3 · Multi-factor authentication</div><h2>Log in with a second factor, then beat the OTP scam</h2><p>A working authenticator app runs below. It uses the same TOTP standard (RFC 6238) as Google Authenticator and Microsoft Authenticator. A stolen password alone can't open the account.</p></div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Demo login: citizen@aegis</h3>
+      <div class="field"><label for="mPass">Password (hint: Theyyam-Kayal-42)</label><input id="mPass" type="password" autocomplete="off"></div>
+      <div class="field"><label for="mOtp">6-digit code from the phone</label><input id="mOtp" type="text" inputmode="numeric" maxlength="6" class="mono" autocomplete="off"></div>
+      <div class="row"><button class="primary" id="mLogin" type="button">Log in</button><button class="ghost" id="mAttacker" type="button">Try as attacker (password only)</button></div>
+      <div id="mRes" class="result" hidden aria-live="polite"></div>
+    </div>
+    <div class="phone" aria-label="Virtual authenticator phone">
+      <div class="app">ZeroTrace AUTHENTICATOR</div>
+      <div style="font-size:13px">citizen@aegis</div>
+      <div class="code" id="totp">––– –––</div>
+      <div class="ring"><div id="totpBar"></div></div>
+      <div class="app" id="totpLeft">Refreshes in 30s</div>
+      <div class="app" style="word-break:break-all">Secret: <span id="secret"></span></div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Scam drill</h3>
+      <div class="sms"><small>VM-SBIKYC · 10:42</small>Dear customer your A/C will be BLOCKED today due to pending KYC. Our officer will call you. Share the OTP sent to your mobile to update KYC immediately.</div>
+      <p style="margin:0;font-size:14px">The phone rings. The "officer" knows your name and the last 4 digits of your card. He asks for the OTP. What do you do?</p>
+      <div class="row"><button id="scamShare" type="button">Read out the OTP</button><button id="scamRefuse" type="button" class="primary">Hang up and call the bank's official number</button></div>
+      <div id="scamRes" class="result" hidden aria-live="polite"></div>
+    </div>
+    <div class="panel">
+      <h3>Not all second factors are equal</h3>
+      <div class="ladder">
+        <div>Passkey or hardware security key<span class="pill p-good">Phishing-proof</span></div>
+        <div>Authenticator app (TOTP) or push with number match<span class="pill p-good">Strong</span></div>
+        <div>SMS OTP<span class="pill p-warn">Better than nothing</span></div>
+        <div>Password only<span class="pill p-bad">Weak</span></div>
+      </div>
+      <p class="small" style="margin:0">An OTP is a key to your account. No bank, police officer or delivery company will ever ask you for it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4 EXPOSURE -->
+<section class="view" id="v-exposure" hidden>
+  <div class="head"><div class="eyebrow" style="color:var(--accent)">Station 4 · Identity protection</div><h2>How exposed is your digital identity?</h2><p>Tick everything that is true for you. Fraudsters build fake profiles, SIM swaps and loan applications out of small details like these.</p></div>
+  <div class="grid2">
+    <div class="panel"><div class="checks" id="expList"></div></div>
+    <div class="panel">
+      <div class="gauge"><svg viewBox="0 0 200 110" aria-hidden="true"><path d="M15 100 A85 85 0 0 1 185 100" fill="none" stroke="var(--surface2)" stroke-width="16" stroke-linecap="round"/><path id="gArc" d="M15 100 A85 85 0 0 1 185 100" fill="none" stroke="var(--good)" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/></svg>
+        <div class="num" id="expNum">0</div><div class="small" id="expLbl">Exposure score out of 100</div></div>
+      <h3>Your fixes</h3>
+      <ul class="flags" id="expFix"><li class="small">Tick items on the left to get your personal fix list.</li></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 5 APPS -->
+<section class="view" id="v-apps" hidden>
+  <div class="head"><div class="eyebrow" style="color:var(--accent)">Station 5 · Data privacy</div><h2>Does this app really need that permission?</h2><p>Pick an app type and the permissions it asks for at install. ZeroTrace flags what goes beyond the app's job. Instant loan apps that read contacts and photos have been used to harass borrowers.</p></div>
+  <div class="grid2">
+    <div class="panel">
+      <div class="field"><label for="appType">App type</label><select id="appType"></select></div>
+      <div><label>Permissions it asks for</label><div class="perm-grid" id="permList" style="margin-top:8px"></div></div>
+    </div>
+    <div class="panel">
+      <h3 id="appVerdict">Verdict</h3>
+      <ul class="flags" id="appFlags"></ul>
+      <div class="note"><strong>Before you install:</strong> download only from the official store, check the developer name, read recent reviews, and for loan apps confirm the lender is registered with the RBI.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 QUIZ -->
+<section class="view" id="v-quiz" hidden>
+  <div class="head"><div class="eyebrow" style="color:var(--accent)">Station 6 · Cyber hygiene</div><h2>Your Cyber Hygiene Score</h2><p>Eight real situations people in Kerala face. Answer them, then take the pledge.</p></div>
+  <div class="grid2">
+    <div class="panel" id="quizBox"></div>
+    <div class="panel" id="certBox">
+      <div class="field"><label for="cName">Your name for the pledge card</label><input id="cName" type="text" value="" placeholder="e.g. Fathima Nasrin"></div>
+      <div class="cert">
+        <div class="eyebrow" style="color:var(--accent)">ZeroTrace · Cyber Hygiene Pledge</div>
+        <div class="who" id="cWho">Your name</div>
+        <div class="score" id="cScore">Complete the quiz to get your score</div>
+        <p class="small" style="margin:0">I will use unique passwords, turn on two-step verification, never share an OTP, think before I click, and report cyber fraud to 1930.</p>
+      </div>
+    </div>
+  </div>
+  <div class="help">
+    <div class="panel"><span class="small">Lost money to online fraud? Call within the first hour</span><b>1930</b><span class="small">National Cyber Crime Helpline</span></div>
+    <div class="panel"><span class="small">Report any cyber crime online</span><b style="font-size:20px">cybercrime.gov.in</b><span class="small">National Cyber Crime Reporting Portal</span></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="view" id="v-about" hidden>
+  <div class="head"><div class="eyebrow" style="color:var(--accent)">For judges and dignitaries</div><h2>About ZeroTrace</h2><p>Theme: Digital Identity, Data Protection &amp; Cyber Hygiene. Presented by KMCT Institute of Technology and Management at the CLICK District-Level Conclave, Malappuram.</p></div>
+  <div class="panel prose">
+    <h3>The name</h3>
+    <p>The name ZeroTrace is the goal: leave attackers nothing to work with. No reused passwords, no leaked credentials, no over-shared identity details and no over-permissioned apps. Protection through knowledge.</p>
+    <h3>The problem</h3>
+    <p>Most cyber fraud does not break encryption. It exploits people: reused passwords, shared OTPs, Aadhaar copies handed out unmasked, and apps given access to contacts and photos. Awareness talks explain these risks, but people rarely test their own habits.</p>
+    <h3>Our solution</h3>
+    <p>ZeroTrace is a citizen self-check platform. In five minutes, a visitor tests their own password, checks it against leaks, practises logging in with MFA, scores their identity exposure and audits app permissions. Each station ends with a concrete fix the visitor can do today.</p>
+  </div>
+  <div class="arch">
+    <div><h4>Privacy by design</h4>All analysis runs in the browser. Passwords are never stored or transmitted. Breach checks use the Pwned Passwords API and send only a 5-character hash prefix (k-anonymity).</div>
+    <div><h4>Standards-based</h4>Real SHA-1 hashing with the Web Crypto API, real TOTP codes per RFC 6238, and entropy-based strength estimation with pattern penalties.</div>
+    <div><h4>Built for Kerala</h4>Detects local patterns attackers guess (Kerala@123, place names, common pet names, mobile numbers) and drills scams seen locally such as fake KYC, electricity bill and loan app frauds.</div>
+  </div>
+  <div class="panel prose">
+    <h3>Roadmap</h3>
+    <ul>
+      <li>Voice guidance in Malayalam for senior citizens.</li>
+      <li>A browser extension that warns about password reuse and look-alike banking sites.</li>
+      <li>A WhatsApp self-check bot for students and families.</li>
+      <li>Anonymous, aggregate hygiene statistics for each district to help target awareness campaigns, shared only with consent.</li>
+      <li>Passkey enrolment walkthroughs for popular Indian banking and UPI apps.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">ZeroTrace prototype by students of KMCT Institute of Technology and Management for the CLICK (Community-Led Initiative for Cyber-Resilient Kerala) Conclave. Educational demo; your password never leaves this page (the breach check sends only a 5-character hash prefix).</div></footer>
+
+<script id="i18n">
+(function(){
+const ML={
+"CLICK Conclave · Malappuram · KMCT ITM": "ക്ലിക്ക് കോൺക്ലേവ് · മലപ്പുറം · KMCT ITM",
+"Test · Learn · Protect · Leave no trace": "പരീക്ഷിക്കൂ · പഠിക്കൂ · സംരക്ഷിക്കൂ · ഒരു തെളിവും ബാക്കിവെക്കരുത്",
+"System status: secure": "സിസ്റ്റം നില: സുരക്ഷിതം",
+"Warning: weak spot detected": "മുന്നറിയിപ്പ്: ദുർബലമായ ഭാഗം കണ്ടെത്തി",
+"Alert: threat detected": "ജാഗ്രത: ഭീഷണി കണ്ടെത്തി",
+"MFA trainer: secure": "MFA പരിശീലനം: സുരക്ഷിതം",
+"Exposure: low": "എക്സ്പോഷർ: കുറവ്",
+"Exposure: moderate": "എക്സ്പോഷർ: മിതം",
+"Exposure: high": "എക്സ്പോഷർ: ഉയർന്നത്",
+"Privacy: clean": "സ്വകാര്യത: സുരക്ഷിതം",
+"Privacy: risky": "സ്വകാര്യത: അപകടസാധ്യത",
+"Privacy: invasive": "സ്വകാര്യതയിൽ കടന്നുകയറ്റം",
+"Stations completed": "പൂർത്തിയാക്കിയ സ്റ്റേഷനുകൾ",
+"Stations": "സ്റ്റേഷനുകൾ",
+"Virtual authenticator phone": "വെർച്വൽ ഓതന്റിക്കേറ്റർ ഫോൺ",
+"Language": "ഭാഷ",
+"Password Lab": "പാസ്‌വേഡ് ലാബ്",
+"Breach Check": "ചോർച്ച പരിശോധന",
+"MFA Trainer": "MFA പരിശീലനം",
+"Identity Exposure": "ഐഡന്റിറ്റി എക്സ്പോഷർ",
+"App Privacy": "ആപ്പ് സ്വകാര്യത",
+"Hygiene Score": "ശുചിത്വ സ്കോർ",
+"About the platform": "പ്ലാറ്റ്ഫോമിനെക്കുറിച്ച്",
+"Station 1 · Password security": "സ്റ്റേഷൻ 1 · പാസ്‌വേഡ് സുരക്ഷ",
+"How long would your password survive?": "നിങ്ങളുടെ പാസ്‌വേഡ് എത്രനേരം പിടിച്ചുനിൽക്കും?",
+"Type a password like the one you use. ZeroTrace estimates how fast an attacker with a modern GPU rig could guess it and spots the patterns attackers try first: names, birth years, mobile numbers and keyboard runs.": "നിങ്ങൾ ഉപയോഗിക്കുന്നതുപോലുള്ള ഒരു പാസ്‌വേഡ് ടൈപ്പ് ചെയ്യൂ. ആധുനിക GPU ഉപയോഗിക്കുന്ന ആക്രമണകാരിക്ക് അത് എത്ര വേഗത്തിൽ ഊഹിക്കാനാകുമെന്ന് ZeroTrace കണക്കാക്കുന്നു; കൂടാതെ പേരുകൾ, ജനനവർഷങ്ങൾ, മൊബൈൽ നമ്പറുകൾ, കീബോർഡ് ക്രമങ്ങൾ എന്നിങ്ങനെ ആക്രമണകാരികൾ ആദ്യം പരീക്ഷിക്കുന്ന രീതികളും കണ്ടെത്തുന്നു.",
+"Try a password": "ഒരു പാസ്‌വേഡ് പരീക്ഷിക്കൂ",
+"Show": "കാണിക്കുക",
+"Hide": "മറയ്ക്കുക",
+"Length": "നീളം",
+"Est. entropy": "കണക്കാക്കിയ എൻട്രോപ്പി",
+"Time to crack": "പൊളിക്കാനുള്ള സമയം",
+"Crack time assumes an offline attack at 10 billion guesses per second against a leaked hash. Online logins with rate limits are slower, but leaks happen.": "ചോർന്ന ഹാഷിനെതിരെ സെക്കൻഡിൽ 1,000 കോടി ഊഹങ്ങൾ വീതമുള്ള ഓഫ്‌ലൈൻ ആക്രമണമാണ് പൊളിക്കാനുള്ള സമയത്തിന് അടിസ്ഥാനം. പരിധി ബാധകമായ ഓൺലൈൻ ലോഗിനുകൾക്ക് വേഗം കുറവായിരിക്കും, പക്ഷേ ചോർച്ചകൾ സംഭവിക്കാറുണ്ട്.",
+"Make a stronger one": "കൂടുതൽ ശക്തമായ ഒന്ന് ഉണ്ടാക്കൂ",
+"A passphrase of random words is long, easy to remember and hard to guess. Words are picked with your browser's secure random generator.": "ക്രമരഹിതമായ വാക്കുകൾ ചേർന്ന പാസ്‌ഫ്രേസ് നീളമുള്ളതും ഓർത്തിരിക്കാൻ എളുപ്പമുള്ളതും ഊഹിക്കാൻ ബുദ്ധിമുട്ടുള്ളതുമാണ്. വാക്കുകൾ തിരഞ്ഞെടുക്കുന്നത് നിങ്ങളുടെ ബ്രൗസറിലെ സുരക്ഷിത റാൻഡം ജനറേറ്റർ ഉപയോഗിച്ചാണ്.",
+"Passphrase": "പാസ്‌ഫ്രേസ്",
+"Random 16-char": "ക്രമരഹിത 16 അക്ഷരം",
+"Test it": "പരിശോധിക്കൂ",
+"Golden rules.": "സുവർണ്ണ നിയമങ്ങൾ.",
+"One unique password per account. Keep them in a password manager. Never reuse your email password anywhere else, because it resets every other account.": "ഓരോ അക്കൗണ്ടിനും ഒരു തനത് പാസ്‌വേഡ്. അവ ഒരു പാസ്‌വേഡ് മാനേജറിൽ സൂക്ഷിക്കുക. നിങ്ങളുടെ ഇമെയിൽ പാസ്‌വേഡ് മറ്റൊരിടത്തും ഉപയോഗിക്കരുത്, കാരണം അതുപയോഗിച്ച് മറ്റെല്ലാ അക്കൗണ്ടുകളും റീസെറ്റ് ചെയ്യാനാകും.",
+"Very weak": "വളരെ ദുർബലം",
+"Weak": "ദുർബലം",
+"Fair": "ശരാശരി",
+"Strong": "ശക്തം",
+"Very strong": "വളരെ ശക്തം",
+"Type a password": "ഒരു പാസ്‌വേഡ് ടൈപ്പ് ചെയ്യൂ",
+"Offline GPU attack estimate": "ഓഫ്‌ലൈൻ GPU ആക്രമണ കണക്ക്",
+"bits": "ബിറ്റ്",
+"Risk": "അപകടം",
+"Weak spot": "ദുർബല ഭാഗം",
+"Good": "നല്ലത്",
+"On the list of most-used passwords. Attackers try these in the first second.": "ഏറ്റവും കൂടുതൽ ഉപയോഗിക്കുന്ന പാസ്‌വേഡുകളുടെ പട്ടികയിലുള്ളതാണ്. ആക്രമണകാരികൾ ആദ്യ സെക്കൻഡിൽ തന്നെ ഇവ പരീക്ഷിക്കും.",
+"Contains a guessable word or name: \"{w}\". Swapping letters for symbols (a→@) does not help.": "ഊഹിക്കാവുന്ന ഒരു വാക്കോ പേരോ ഉൾപ്പെടുന്നു: \"{w}\". അക്ഷരങ്ങൾക്കു പകരം ചിഹ്നങ്ങൾ ഇടുന്നത് (a→@) സഹായിക്കില്ല.",
+"Looks like a mobile number. Your number is public on WhatsApp and UPI.": "മൊബൈൽ നമ്പർ പോലെ തോന്നുന്നു. നിങ്ങളുടെ നമ്പർ WhatsApp-ലും UPI-യിലും പരസ്യമായി കാണാവുന്നതാണ്.",
+"Contains a year, likely a birth year. Birthdays are easy to find on social media.": "ഒരു വർഷം ഉൾപ്പെടുന്നു, ഒരുപക്ഷേ ജനനവർഷം. ജന്മദിനങ്ങൾ സോഷ്യൽ മീഡിയയിൽ എളുപ്പത്തിൽ കണ്ടെത്താം.",
+"Has a sequence or keyboard run (123, abc, qwe).": "ക്രമമോ കീബോർഡ് നിരയോ ഉണ്ട് (123, abc, qwe).",
+"Repeats the same character three or more times.": "ഒരേ അക്ഷരം മൂന്നോ അതിലധികമോ തവണ ആവർത്തിക്കുന്നു.",
+"Follows the classic pattern \"Word + symbol + numbers\", which cracking tools try early.": "പാസ്‌വേഡ് പൊളിക്കുന്ന ടൂളുകൾ ആദ്യം പരീക്ഷിക്കുന്ന \"വാക്ക് + ചിഹ്നം + അക്കങ്ങൾ\" എന്ന പതിവ് രീതിയാണ് പിന്തുടരുന്നത്.",
+"Shorter than 12 characters. Length matters more than complexity.": "12 അക്ഷരത്തിൽ കുറവാണ്. സങ്കീർണ്ണതയേക്കാൾ പ്രധാനം നീളമാണ്.",
+"Long enough to resist offline guessing.": "ഓഫ്‌ലൈൻ ഊഹത്തെ ചെറുക്കാൻ മതിയായ നീളമുണ്ട്.",
+"Mixes letters, numbers and symbols.": "അക്ഷരങ്ങളും അക്കങ്ങളും ചിഹ്നങ്ങളും കലർന്നിരിക്കുന്നു.",
+"Instantly": "തൽക്ഷണം",
+"Millions of years+": "ദശലക്ഷക്കണക്കിന് വർഷങ്ങൾ+",
+"years": "വർഷം",
+"days": "ദിവസം",
+"hours": "മണിക്കൂർ",
+"minutes": "മിനിറ്റ്",
+"seconds": "സെക്കൻഡ്",
+"Station 2 · Data protection": "സ്റ്റേഷൻ 2 · ഡാറ്റ സംരക്ഷണം",
+"Has this password already leaked?": "ഈ പാസ്‌വേഡ് ഇതിനകം ചോർന്നിട്ടുണ്ടോ?",
+"Billions of passwords are already public from old breaches, and attackers try them first. ZeroTrace checks without revealing your password, using a privacy technique called k-anonymity.": "പഴയ ചോർച്ചകളിലൂടെ കോടിക്കണക്കിന് പാസ്‌വേഡുകൾ ഇതിനകം പരസ്യമായിട്ടുണ്ട്, ആക്രമണകാരികൾ ആദ്യം പരീക്ഷിക്കുന്നതും അവയാണ്. k-അനോണിമിറ്റി എന്ന സ്വകാര്യതാ വിദ്യ ഉപയോഗിച്ച്, നിങ്ങളുടെ പാസ്‌വേഡ് വെളിപ്പെടുത്താതെയാണ് ZeroTrace പരിശോധിക്കുന്നത്.",
+"Password to check": "പരിശോധിക്കേണ്ട പാസ്‌വേഡ്",
+"Check safely": "സുരക്ഷിതമായി പരിശോധിക്കുക",
+"1. Hashed on your device (SHA-1)": "1. നിങ്ങളുടെ ഉപകരണത്തിൽ വെച്ച് ഹാഷ് ചെയ്യുന്നു (SHA-1)",
+"2. Only the first 5 characters are sent": "2. ആദ്യത്തെ 5 അക്ഷരങ്ങൾ മാത്രമേ അയയ്ക്കൂ",
+"The server sees": "സെർവർ കാണുന്നത്",
+", a prefix shared by hundreds of unrelated passwords. It cannot tell which one is yours.": ", ബന്ധമില്ലാത്ത നൂറുകണക്കിന് പാസ്‌വേഡുകൾക്ക് പൊതുവായുള്ള ഒരു പ്രിഫിക്സ് മാത്രമാണ്. അതിൽ ഏതാണ് നിങ്ങളുടേതെന്ന് സെർവറിന് തിരിച്ചറിയാനാവില്ല.",
+"3. Matching happens here": "3. താരതമ്യം ചെയ്യുന്നത് ഇവിടെത്തന്നെ",
+"The server returns every leaked hash with that prefix. Your device compares the rest of the hash locally.": "ആ പ്രിഫിക്സുള്ള ചോർന്ന എല്ലാ ഹാഷുകളും സെർവർ തിരികെ നൽകുന്നു. ഹാഷിന്റെ ബാക്കി ഭാഗം നിങ്ങളുടെ ഉപകരണം ഇവിടെത്തന്നെ താരതമ്യം ചെയ്യുന്നു.",
+"If your password has leaked": "നിങ്ങളുടെ പാസ്‌വേഡ് ചോർന്നിട്ടുണ്ടെങ്കിൽ",
+"Now": "ഇപ്പോൾ",
+"Today": "ഇന്ന്",
+"Habit": "ശീലം",
+"Change it on every site where you used it, starting with email and banking.": "ഇത് ഉപയോഗിച്ച എല്ലാ സൈറ്റുകളിലും മാറ്റുക; ഇമെയിലിലും ബാങ്കിംഗിലും തുടങ്ങുക.",
+"Turn on two-step verification (Station 3).": "ടു-സ്റ്റെപ്പ് വെരിഫിക്കേഷൻ ഓണാക്കുക (സ്റ്റേഷൻ 3).",
+"Use a password manager so each account gets its own password.": "ഓരോ അക്കൗണ്ടിനും വെവ്വേറെ പാസ്‌വേഡ് ലഭിക്കാൻ ഒരു പാസ്‌വേഡ് മാനേജർ ഉപയോഗിക്കുക.",
+"Type a password to check.": "പരിശോധിക്കാൻ ഒരു പാസ്‌വേഡ് ടൈപ്പ് ചെയ്യൂ.",
+"This browser blocked secure hashing. Open the page over https to run the check.": "ഈ ബ്രൗസർ സുരക്ഷിത ഹാഷിംഗ് തടഞ്ഞു. പരിശോധന നടത്താൻ പേജ് https വഴി തുറക്കുക.",
+"Station 3 · Multi-factor authentication": "സ്റ്റേഷൻ 3 · മൾട്ടി-ഫാക്ടർ ഓതന്റിക്കേഷൻ",
+"Log in with a second factor, then beat the OTP scam": "രണ്ടാമത്തെ ഘടകം ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യൂ, എന്നിട്ട് OTP തട്ടിപ്പിനെ തോൽപ്പിക്കൂ",
+"A working authenticator app runs below. It uses the same TOTP standard (RFC 6238) as Google Authenticator and Microsoft Authenticator. A stolen password alone can't open the account.": "പ്രവർത്തിക്കുന്ന ഒരു ഓതന്റിക്കേറ്റർ ആപ്പ് താഴെയുണ്ട്. Google Authenticator, Microsoft Authenticator എന്നിവയുടെ അതേ TOTP സ്റ്റാൻഡേർഡ് (RFC 6238) ആണ് ഇതും ഉപയോഗിക്കുന്നത്. മോഷ്ടിച്ച പാസ്‌വേഡ് മാത്രം ഉപയോഗിച്ച് അക്കൗണ്ട് തുറക്കാനാവില്ല.",
+"Demo login: citizen@aegis": "ഡെമോ ലോഗിൻ: citizen@aegis",
+"Password (hint: Theyyam-Kayal-42)": "പാസ്‌വേഡ് (സൂചന: Theyyam-Kayal-42)",
+"6-digit code from the phone": "ഫോണിലെ 6 അക്ക കോഡ്",
+"Log in": "ലോഗിൻ ചെയ്യുക",
+"Try as attacker (password only)": "ആക്രമണകാരിയായി ശ്രമിക്കുക (പാസ്‌വേഡ് മാത്രം)",
+"Wrong password. Use the hint above the box.": "തെറ്റായ പാസ്‌വേഡ്. ബോക്സിനു മുകളിലെ സൂചന ഉപയോഗിക്കുക.",
+"Password accepted. Now enter the 6-digit code shown on the phone.": "പാസ്‌വേഡ് സ്വീകരിച്ചു. ഇനി ഫോണിൽ കാണിക്കുന്ന 6 അക്ക കോഡ് നൽകുക.",
+"Logged in. Password plus a code from your phone: two factors verified.": "ലോഗിൻ ആയി. പാസ്‌വേഡും ഫോണിലെ കോഡും: രണ്ട് ഘടകങ്ങളും പരിശോധിച്ചു.",
+"Code rejected. Codes change every 30 seconds. Use the one on the phone now.": "കോഡ് നിരസിച്ചു. കോഡുകൾ ഓരോ 30 സെക്കൻഡിലും മാറും. ഇപ്പോൾ ഫോണിൽ കാണുന്നത് ഉപയോഗിക്കുക.",
+"The attacker has your leaked password but not your phone. Without the 6-digit code the login stops here. This is why MFA blocks most account takeovers.": "ആക്രമണകാരിയുടെ കൈവശം നിങ്ങളുടെ ചോർന്ന പാസ്‌വേഡ് ഉണ്ട്, പക്ഷേ നിങ്ങളുടെ ഫോൺ ഇല്ല. 6 അക്ക കോഡ് ഇല്ലാതെ ലോഗിൻ ഇവിടെ നിൽക്കും. അതുകൊണ്ടാണ് മിക്ക അക്കൗണ്ട് കൈയേറ്റങ്ങളെയും MFA തടയുന്നത്.",
+"Refreshes in {n}s": "{n} സെക്കൻഡിൽ പുതുക്കും",
+"Secret:": "രഹസ്യ കീ:",
+"Scam drill": "തട്ടിപ്പ് പരിശീലനം",
+"Dear customer your A/C will be BLOCKED today due to pending KYC. Our officer will call you. Share the OTP sent to your mobile to update KYC immediately.": "പ്രിയ ഉപഭോക്താവേ, KYC ബാക്കിയുള്ളതിനാൽ നിങ്ങളുടെ A/C ഇന്ന് ബ്ലോക്ക് ചെയ്യപ്പെടും. ഞങ്ങളുടെ ഓഫീസർ നിങ്ങളെ വിളിക്കും. KYC ഉടൻ അപ്ഡേറ്റ് ചെയ്യാൻ നിങ്ങളുടെ മൊബൈലിൽ വന്ന OTP പങ്കിടുക.",
+"The phone rings. The \"officer\" knows your name and the last 4 digits of your card. He asks for the OTP. What do you do?": "ഫോൺ അടിക്കുന്നു. \"ഓഫീസർക്ക്\" നിങ്ങളുടെ പേരും കാർഡിന്റെ അവസാന 4 അക്കങ്ങളും അറിയാം. അയാൾ OTP ചോദിക്കുന്നു. നിങ്ങൾ എന്തു ചെയ്യും?",
+"Read out the OTP": "OTP പറഞ്ഞുകൊടുക്കുക",
+"Hang up and call the bank's official number": "കോൾ കട്ട് ചെയ്ത് ബാങ്കിന്റെ ഔദ്യോഗിക നമ്പറിൽ വിളിക്കുക",
+"Right call. Banks never ask for OTPs. Knowing your name and card digits proves nothing; that data leaks easily. If you already shared an OTP and lost money, call 1930 immediately.": "ശരിയായ തീരുമാനം. ബാങ്കുകൾ ഒരിക്കലും OTP ചോദിക്കില്ല. നിങ്ങളുടെ പേരും കാർഡ് അക്കങ്ങളും അറിയാമെന്നത് ഒന്നും തെളിയിക്കുന്നില്ല; ആ വിവരങ്ങൾ എളുപ്പത്തിൽ ചോരും. നിങ്ങൾ ഇതിനകം OTP പങ്കിടുകയും പണം നഷ്ടപ്പെടുകയും ചെയ്തെങ്കിൽ ഉടൻ 1930-ൽ വിളിക്കുക.",
+"Money gone. The OTP was for a transfer from your account, not a KYC update. Hang up on anyone who asks for an OTP, PIN or screen-sharing app. Try again.": "പണം പോയി. ആ OTP നിങ്ങളുടെ അക്കൗണ്ടിൽ നിന്നുള്ള പണം കൈമാറ്റത്തിനായിരുന്നു, KYC അപ്ഡേറ്റിനല്ല. OTP, PIN, സ്ക്രീൻ-ഷെയറിംഗ് ആപ്പ് എന്നിവ ചോദിക്കുന്ന ആരുടെയും കോൾ കട്ട് ചെയ്യുക. വീണ്ടും ശ്രമിക്കുക.",
+"Not all second factors are equal": "എല്ലാ രണ്ടാം ഘടകങ്ങളും ഒരുപോലെയല്ല",
+"Passkey or hardware security key": "പാസ്‌കീ അല്ലെങ്കിൽ ഹാർഡ്‌വെയർ സെക്യൂരിറ്റി കീ",
+"Phishing-proof": "ഫിഷിംഗിനെ ചെറുക്കും",
+"Authenticator app (TOTP) or push with number match": "ഓതന്റിക്കേറ്റർ ആപ്പ് (TOTP) അല്ലെങ്കിൽ നമ്പർ ഒത്തുനോക്കുന്ന പുഷ്",
+"Better than nothing": "ഒന്നുമില്ലാത്തതിനേക്കാൾ നല്ലത്",
+"Password only": "പാസ്‌വേഡ് മാത്രം",
+"An OTP is a key to your account. No bank, police officer or delivery company will ever ask you for it.": "OTP നിങ്ങളുടെ അക്കൗണ്ടിലേക്കുള്ള താക്കോലാണ്. ഒരു ബാങ്കോ പോലീസ് ഉദ്യോഗസ്ഥനോ ഡെലിവറി കമ്പനിയോ ഒരിക്കലും അത് നിങ്ങളോട് ചോദിക്കില്ല.",
+"Station 4 · Identity protection": "സ്റ്റേഷൻ 4 · ഐഡന്റിറ്റി സംരക്ഷണം",
+"How exposed is your digital identity?": "നിങ്ങളുടെ ഡിജിറ്റൽ ഐഡന്റിറ്റി എത്രത്തോളം തുറന്നുകിടക്കുന്നു?",
+"Tick everything that is true for you. Fraudsters build fake profiles, SIM swaps and loan applications out of small details like these.": "നിങ്ങൾക്ക് ബാധകമായതെല്ലാം ടിക്ക് ചെയ്യുക. ഇതുപോലുള്ള ചെറിയ വിവരങ്ങൾ ഉപയോഗിച്ചാണ് തട്ടിപ്പുകാർ വ്യാജ പ്രൊഫൈലുകളും സിം സ്വാപ്പുകളും വായ്പാ അപേക്ഷകളും ഉണ്ടാക്കുന്നത്.",
+"Exposure score out of 100": "100-ൽ എക്സ്പോഷർ സ്കോർ",
+"Your fixes": "നിങ്ങൾ ചെയ്യേണ്ട പരിഹാരങ്ങൾ",
+"Tick items on the left to get your personal fix list.": "നിങ്ങളുടെ വ്യക്തിഗത പരിഹാര പട്ടിക ലഭിക്കാൻ ഇടതുവശത്തെ ഇനങ്ങൾ ടിക്ക് ചെയ്യുക.",
+"I use the same password on two or more accounts": "രണ്ടോ അതിലധികമോ അക്കൗണ്ടുകളിൽ ഞാൻ ഒരേ പാസ്‌വേഡ് ഉപയോഗിക്കുന്നു",
+"Change to unique passwords, starting with email, using a password manager.": "ഒരു പാസ്‌വേഡ് മാനേജർ ഉപയോഗിച്ച്, ഇമെയിലിൽ തുടങ്ങി, തനത് പാസ്‌വേഡുകളിലേക്ക് മാറുക.",
+"My email or social accounts have no two-step verification": "എന്റെ ഇമെയിൽ അല്ലെങ്കിൽ സോഷ്യൽ അക്കൗണ്ടുകളിൽ ടു-സ്റ്റെപ്പ് വെരിഫിക്കേഷൻ ഇല്ല",
+"Turn on an authenticator app or passkey for email, WhatsApp, Instagram and banking.": "ഇമെയിൽ, WhatsApp, Instagram, ബാങ്കിംഗ് എന്നിവയ്ക്ക് ഓതന്റിക്കേറ്റർ ആപ്പോ പാസ്‌കീയോ ഓണാക്കുക.",
+"I have given a full Aadhaar photocopy without masking it": "മാസ്ക് ചെയ്യാത്ത പൂർണ്ണ ആധാർ ഫോട്ടോകോപ്പി ഞാൻ നൽകിയിട്ടുണ്ട്",
+"Download Masked Aadhaar from the UIDAI site and write the purpose and date across any copy you hand over.": "UIDAI സൈറ്റിൽ നിന്ന് മാസ്ക്ഡ് ആധാർ ഡൗൺലോഡ് ചെയ്യുക; കൈമാറുന്ന ഏതു പകർപ്പിലും ആവശ്യവും തീയതിയും കുറുകെ എഴുതുക.",
+"My Aadhaar biometrics are not locked": "എന്റെ ആധാർ ബയോമെട്രിക്സ് ലോക്ക് ചെയ്തിട്ടില്ല",
+"Lock biometrics in the mAadhaar app or on the UIDAI site. Unlock only when you need to verify.": "mAadhaar ആപ്പിലോ UIDAI സൈറ്റിലോ ബയോമെട്രിക്സ് ലോക്ക് ചെയ്യുക. പരിശോധനയ്ക്ക് ആവശ്യമുള്ളപ്പോൾ മാത്രം അൺലോക്ക് ചെയ്യുക.",
+"My date of birth, school and phone number are visible on my public profile": "എന്റെ ജനനത്തീയതി, സ്കൂൾ, ഫോൺ നമ്പർ എന്നിവ എന്റെ പൊതു പ്രൊഫൈലിൽ കാണാം",
+"Hide birth year, phone number and school. These answer security questions and identity checks.": "ജനനവർഷം, ഫോൺ നമ്പർ, സ്കൂൾ എന്നിവ മറയ്ക്കുക. സുരക്ഷാ ചോദ്യങ്ങൾക്കും ഐഡന്റിറ്റി പരിശോധനകൾക്കും ഉത്തരം നൽകാൻ ഇവ ഉപയോഗിക്കാം.",
+"I post my live location or tag places while I am there": "ഞാൻ അവിടെയായിരിക്കുമ്പോൾ തന്നെ എന്റെ തത്സമയ ലൊക്കേഷൻ പോസ്റ്റ് ചെയ്യുകയോ സ്ഥലങ്ങൾ ടാഗ് ചെയ്യുകയോ ചെയ്യുന്നു",
+"Post after you leave, and turn off location metadata for photos.": "സ്ഥലത്തു നിന്ന് പോയ ശേഷം പോസ്റ്റ് ചെയ്യുക, ഫോട്ടോകളിലെ ലൊക്കേഷൻ മെറ്റാഡേറ്റ ഓഫാക്കുക.",
+"I have done UPI or banking on free public Wi-Fi": "സൗജന്യ പൊതു Wi-Fi-യിൽ ഞാൻ UPI അല്ലെങ്കിൽ ബാങ്കിംഗ് ഇടപാട് നടത്തിയിട്ടുണ്ട്",
+"Use mobile data for payments. Public Wi-Fi can be spoofed.": "പണമടയ്ക്കാൻ മൊബൈൽ ഡാറ്റ ഉപയോഗിക്കുക. പൊതു Wi-Fi വ്യാജമായി ഉണ്ടാക്കാനാകും.",
+"WhatsApp two-step verification PIN is not set": "WhatsApp ടു-സ്റ്റെപ്പ് വെരിഫിക്കേഷൻ PIN സെറ്റ് ചെയ്തിട്ടില്ല",
+"Set it in WhatsApp → Settings → Account → Two-step verification. It stops SIM-based hijacking.": "WhatsApp → Settings → Account → Two-step verification-ൽ സെറ്റ് ചെയ്യുക. ഇത് സിം അടിസ്ഥാനമാക്കിയുള്ള കൈയേറ്റം തടയും.",
+"I install APKs from links or Telegram groups": "ലിങ്കുകളിൽ നിന്നോ Telegram ഗ്രൂപ്പുകളിൽ നിന്നോ ഞാൻ APK ഇൻസ്റ്റാൾ ചെയ്യുന്നു",
+"Install only from the official app store. Side-loaded APKs often carry SMS-stealing malware.": "ഔദ്യോഗിക ആപ്പ് സ്റ്റോറിൽ നിന്ന് മാത്രം ഇൻസ്റ്റാൾ ചെയ്യുക. പുറത്തുനിന്ന് ഇൻസ്റ്റാൾ ചെയ്യുന്ന APK-കളിൽ പലപ്പോഴും SMS മോഷ്ടിക്കുന്ന മാൽവെയർ ഉണ്ടാകും.",
+"I have shared a screen or installed a remote-access app at a caller's request": "ഒരു കോളറുടെ ആവശ്യപ്രകാരം ഞാൻ സ്ക്രീൻ പങ്കിടുകയോ റിമോട്ട്-ആക്സസ് ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുകയോ ചെയ്തിട്ടുണ്ട്",
+"Uninstall the app now, change banking passwords and inform your bank.": "ആ ആപ്പ് ഉടൻ അൺഇൻസ്റ്റാൾ ചെയ്യുക, ബാങ്കിംഗ് പാസ്‌വേഡുകൾ മാറ്റുക, ബാങ്കിനെ അറിയിക്കുക.",
+"My phone has no screen lock, or the lock is a simple pattern": "എന്റെ ഫോണിന് സ്ക്രീൻ ലോക്ക് ഇല്ല, അല്ലെങ്കിൽ ലളിതമായ പാറ്റേൺ ആണ്",
+"Use a 6-digit PIN or biometrics and turn on Find My Device.": "6 അക്ക PIN അല്ലെങ്കിൽ ബയോമെട്രിക്സ് ഉപയോഗിക്കുകയും Find My Device ഓണാക്കുകയും ചെയ്യുക.",
+"Low exposure · score out of 100": "കുറഞ്ഞ എക്സ്പോഷർ · 100-ൽ സ്കോർ",
+"Moderate exposure · score out of 100": "മിതമായ എക്സ്പോഷർ · 100-ൽ സ്കോർ",
+"High exposure · score out of 100": "ഉയർന്ന എക്സ്പോഷർ · 100-ൽ സ്കോർ",
+"Urgent": "അടിയന്തരം",
+"Fix": "പരിഹാരം",
+"No exposures ticked. Keep these habits.": "ഒന്നും ടിക്ക് ചെയ്തിട്ടില്ല. ഈ ശീലങ്ങൾ തുടരുക.",
+"Station 5 · Data privacy": "സ്റ്റേഷൻ 5 · ഡാറ്റ സ്വകാര്യത",
+"Does this app really need that permission?": "ഈ ആപ്പിന് ആ അനുമതി ശരിക്കും ആവശ്യമുണ്ടോ?",
+"Pick an app type and the permissions it asks for at install. ZeroTrace flags what goes beyond the app's job. Instant loan apps that read contacts and photos have been used to harass borrowers.": "ഒരു ആപ്പ് തരവും ഇൻസ്റ്റാൾ ചെയ്യുമ്പോൾ അത് ചോദിക്കുന്ന അനുമതികളും തിരഞ്ഞെടുക്കുക. ആപ്പിന്റെ ജോലിക്ക് ആവശ്യമില്ലാത്തവ ZeroTrace അടയാളപ്പെടുത്തും. കോൺടാക്റ്റുകളും ഫോട്ടോകളും വായിക്കുന്ന ഇൻസ്റ്റന്റ് ലോൺ ആപ്പുകൾ വായ്പയെടുത്തവരെ ഉപദ്രവിക്കാൻ ഉപയോഗിച്ചിട്ടുണ്ട്.",
+"App type": "ആപ്പ് തരം",
+"Permissions it asks for": "ആപ്പ് ചോദിക്കുന്ന അനുമതികൾ",
+"Verdict": "വിധി",
+"Torch / flashlight": "ടോർച്ച് / ഫ്ലാഷ്‌ലൈറ്റ്",
+"Calculator": "കാൽക്കുലേറ്റർ",
+"Instant loan app": "ഇൻസ്റ്റന്റ് ലോൺ ആപ്പ്",
+"Photo editor": "ഫോട്ടോ എഡിറ്റർ",
+"Messaging app": "മെസേജിംഗ് ആപ്പ്",
+"Maps / navigation": "മാപ്പ് / നാവിഗേഷൻ",
+"Mobile game": "മൊബൈൽ ഗെയിം",
+"Bank / UPI app": "ബാങ്ക് / UPI ആപ്പ്",
+"Contacts": "കോൺടാക്റ്റുകൾ",
+"Call logs": "കോൾ ലോഗുകൾ",
+"Location": "ലൊക്കേഷൻ",
+"Camera": "ക്യാമറ",
+"Microphone": "മൈക്രോഫോൺ",
+"Photos & files": "ഫോട്ടോകളും ഫയലുകളും",
+"Phone": "ഫോൺ",
+"A torch needs only the camera flash.": "ടോർച്ചിന് ക്യാമറ ഫ്ലാഷ് മാത്രം മതി.",
+"A calculator needs no permissions at all.": "കാൽക്കുലേറ്ററിന് ഒരു അനുമതിയും ആവശ്യമില്ല.",
+"A camera for KYC is reasonable. Contacts, photos or SMS access is a red flag: some illegal loan apps use it to harass borrowers and their families.": "KYC-ക്കായി ക്യാമറ ചോദിക്കുന്നത് ന്യായമാണ്. കോൺടാക്റ്റുകൾ, ഫോട്ടോകൾ, SMS എന്നിവയ്ക്കുള്ള അനുമതി അപകടസൂചനയാണ്: ചില നിയമവിരുദ്ധ ലോൺ ആപ്പുകൾ വായ്പയെടുത്തവരെയും കുടുംബാംഗങ്ങളെയും ഉപദ്രവിക്കാൻ ഇത് ഉപയോഗിക്കുന്നു.",
+"Needs your photos and camera, nothing else.": "നിങ്ങളുടെ ഫോട്ടോകളും ക്യാമറയും മാത്രം മതി, മറ്റൊന്നും വേണ്ട.",
+"Messaging apps legitimately use contacts and media. SMS and call log access is still unnecessary.": "മെസേജിംഗ് ആപ്പുകൾ കോൺടാക്റ്റുകളും മീഡിയയും ന്യായമായി ഉപയോഗിക്കുന്നു. എങ്കിലും SMS, കോൾ ലോഗ് ആക്സസ് ആവശ്യമില്ല.",
+"Needs location; microphone is for voice search.": "ലൊക്കേഷൻ ആവശ്യമാണ്; മൈക്രോഫോൺ വോയ്സ് സെർച്ചിനാണ്.",
+"Most games need nothing. Location, contacts or microphone access usually feeds ad trackers.": "മിക്ക ഗെയിമുകൾക്കും ഒന്നും ആവശ്യമില്ല. ലൊക്കേഷൻ, കോൺടാക്റ്റുകൾ, മൈക്രോഫോൺ എന്നിവയുടെ ആക്സസ് സാധാരണയായി പരസ്യ ട്രാക്കറുകൾക്കാണ് പോകുന്നത്.",
+"Bank apps verify your SIM using SMS and phone, and scan QR codes with the camera. Make sure it is the official app from your bank.": "ബാങ്ക് ആപ്പുകൾ SMS, ഫോൺ എന്നിവ ഉപയോഗിച്ച് നിങ്ങളുടെ സിം പരിശോധിക്കുകയും ക്യാമറ ഉപയോഗിച്ച് QR കോഡ് സ്കാൻ ചെയ്യുകയും ചെയ്യുന്നു. ഇത് നിങ്ങളുടെ ബാങ്കിന്റെ ഔദ്യോഗിക ആപ്പ് തന്നെയാണെന്ന് ഉറപ്പാക്കുക.",
+"Can read OTPs": "OTP വായിക്കാൻ കഴിയും",
+"Can copy your whole contact list": "നിങ്ങളുടെ മുഴുവൻ കോൺടാക്റ്റ് ലിസ്റ്റും പകർത്താൻ കഴിയും",
+"Reveals who you talk to": "നിങ്ങൾ ആരോടൊക്കെ സംസാരിക്കുന്നു എന്ന് വെളിപ്പെടുത്തും",
+"Can upload your personal photos": "നിങ്ങളുടെ സ്വകാര്യ ഫോട്ടോകൾ അപ്‌ലോഡ് ചെയ്യാൻ കഴിയും",
+"Tracks where you are": "നിങ്ങൾ എവിടെയാണെന്ന് ട്രാക്ക് ചെയ്യും",
+"Can record audio": "ഓഡിയോ റെക്കോർഡ് ചെയ്യാൻ കഴിയും",
+"Can take pictures": "ചിത്രങ്ങൾ എടുക്കാൻ കഴിയും",
+"Reads phone number and SIM details": "ഫോൺ നമ്പറും സിം വിവരങ്ങളും വായിക്കും",
+"Looks reasonable": "ന്യായമായി തോന്നുന്നു",
+"One permission to deny": "ഒരു അനുമതി നിരസിക്കണം",
+"{n} permissions to deny": "{n} അനുമതികൾ നിരസിക്കണം",
+"Deny": "നിരസിക്കുക",
+"Not needed for this app.": "ഈ ആപ്പിന് ഇത് ആവശ്യമില്ല.",
+"OK": "ശരി",
+"fits what the app does.": "ആപ്പിന്റെ പ്രവർത്തനത്തിന് യോജിക്കുന്നു.",
+"Note": "കുറിപ്പ്",
+"Before you install:": "ഇൻസ്റ്റാൾ ചെയ്യുന്നതിന് മുൻപ്:",
+"download only from the official store, check the developer name, read recent reviews, and for loan apps confirm the lender is registered with the RBI.": "ഔദ്യോഗിക സ്റ്റോറിൽ നിന്ന് മാത്രം ഡൗൺലോഡ് ചെയ്യുക, ഡെവലപ്പറുടെ പേര് പരിശോധിക്കുക, പുതിയ റിവ്യൂകൾ വായിക്കുക, ലോൺ ആപ്പുകളുടെ കാര്യത്തിൽ വായ്പ നൽകുന്നവർ RBI-യിൽ രജിസ്റ്റർ ചെയ്തിട്ടുണ്ടെന്ന് ഉറപ്പാക്കുക.",
+"Station 6 · Cyber hygiene": "സ്റ്റേഷൻ 6 · സൈബർ ശുചിത്വം",
+"Your Cyber Hygiene Score": "നിങ്ങളുടെ സൈബർ ശുചിത്വ സ്കോർ",
+"Eight real situations people in Kerala face. Answer them, then take the pledge.": "കേരളത്തിലെ ആളുകൾ നേരിടുന്ന എട്ട് യഥാർത്ഥ സാഹചര്യങ്ങൾ. ഉത്തരം നൽകൂ, എന്നിട്ട് പ്രതിജ്ഞ എടുക്കൂ.",
+"Your name for the pledge card": "പ്രതിജ്ഞാ കാർഡിനുള്ള നിങ്ങളുടെ പേര്",
+"e.g. Fathima Nasrin": "ഉദാ: ഫാത്തിമ നസ്രിൻ",
+"ZeroTrace · Cyber Hygiene Pledge": "ZeroTrace · സൈബർ ശുചിത്വ പ്രതിജ്ഞ",
+"Your name": "നിങ്ങളുടെ പേര്",
+"Complete the quiz to get your score": "സ്കോർ ലഭിക്കാൻ ക്വിസ് പൂർത്തിയാക്കുക",
+"I will use unique passwords, turn on two-step verification, never share an OTP, think before I click, and report cyber fraud to 1930.": "ഞാൻ തനത് പാസ്‌വേഡുകൾ ഉപയോഗിക്കും, ടു-സ്റ്റെപ്പ് വെരിഫിക്കേഷൻ ഓണാക്കും, ഒരിക്കലും OTP പങ്കിടില്ല, ക്ലിക്ക് ചെയ്യുന്നതിന് മുൻപ് ചിന്തിക്കും, സൈബർ തട്ടിപ്പ് 1930-ൽ റിപ്പോർട്ട് ചെയ്യും.",
+"Lost money to online fraud? Call within the first hour": "ഓൺലൈൻ തട്ടിപ്പിൽ പണം നഷ്ടപ്പെട്ടോ? ആദ്യ മണിക്കൂറിനുള്ളിൽ വിളിക്കുക",
+"National Cyber Crime Helpline": "ദേശീയ സൈബർ ക്രൈം ഹെൽപ്പ്‌ലൈൻ",
+"Report any cyber crime online": "ഏതൊരു സൈബർ കുറ്റകൃത്യവും ഓൺലൈനായി റിപ്പോർട്ട് ചെയ്യുക",
+"National Cyber Crime Reporting Portal": "ദേശീയ സൈബർ ക്രൈം റിപ്പോർട്ടിംഗ് പോർട്ടൽ",
+"Result": "ഫലം",
+"{s} / {n} correct": "{n}-ൽ {s} ശരി",
+"Excellent hygiene. Share these habits with your family.": "മികച്ച ശുചിത്വം. ഈ ശീലങ്ങൾ നിങ്ങളുടെ കുടുംബത്തോടും പങ്കുവെക്കൂ.",
+"Good, with a few gaps. Revisit the stations you missed.": "നല്ലത്, പക്ഷേ ചില പോരായ്മകളുണ്ട്. നഷ്ടപ്പെട്ട സ്റ്റേഷനുകൾ വീണ്ടും നോക്കുക.",
+"Time to tighten up. Go through Stations 1 to 5 again.": "കൂടുതൽ ജാഗ്രത പുലർത്തേണ്ട സമയമായി. സ്റ്റേഷൻ 1 മുതൽ 5 വരെ വീണ്ടും പരിശോധിക്കുക.",
+"Retake quiz": "ക്വിസ് വീണ്ടും എടുക്കുക",
+"Question {i} of {n}": "ചോദ്യം {i} / {n}",
+"Next": "അടുത്തത്",
+"Hygiene score {s}/{n} · {st} of 5 stations completed": "ശുചിത്വ സ്കോർ {s}/{n} · 5-ൽ {st} സ്റ്റേഷനുകൾ പൂർത്തിയാക്കി",
+"For judges and dignitaries": "വിധികർത്താക്കൾക്കും വിശിഷ്ടാതിഥികൾക്കും",
+"About ZeroTrace": "ZeroTrace-നെക്കുറിച്ച്",
+"Theme: Digital Identity, Data Protection & Cyber Hygiene. Presented by KMCT Institute of Technology and Management at the CLICK District-Level Conclave, Malappuram.": "വിഷയം: ഡിജിറ്റൽ ഐഡന്റിറ്റി, ഡാറ്റ സംരക്ഷണം, സൈബർ ശുചിത്വം. മലപ്പുറത്ത് നടന്ന CLICK ജില്ലാതല കോൺക്ലേവിൽ KMCT ഇൻസ്റ്റിറ്റ്യൂട്ട് ഓഫ് ടെക്നോളജി ആൻഡ് മാനേജ്മെന്റ് അവതരിപ്പിക്കുന്നത്.",
+"The name": "പേര്",
+"The name ZeroTrace is the goal: leave attackers nothing to work with. No reused passwords, no leaked credentials, no over-shared identity details and no over-permissioned apps. Protection through knowledge.": "ZeroTrace എന്ന പേര് തന്നെയാണ് ലക്ഷ്യം: ആക്രമണകാരികൾക്ക് ഉപയോഗിക്കാൻ ഒന്നും ബാക്കിവെക്കാതിരിക്കുക. ആവർത്തിച്ചുള്ള പാസ്‌വേഡുകളില്ല, ചോർന്ന ക്രെഡൻഷ്യലുകളില്ല, അമിതമായി പങ്കിട്ട ഐഡന്റിറ്റി വിവരങ്ങളില്ല, അമിത അനുമതികളുള്ള ആപ്പുകളുമില്ല. അറിവിലൂടെ സംരക്ഷണം.",
+"The problem": "പ്രശ്നം",
+"Most cyber fraud does not break encryption. It exploits people: reused passwords, shared OTPs, Aadhaar copies handed out unmasked, and apps given access to contacts and photos. Awareness talks explain these risks, but people rarely test their own habits.": "മിക്ക സൈബർ തട്ടിപ്പുകളും എൻക്രിപ്ഷൻ തകർക്കുന്നില്ല. അവ ആളുകളെയാണ് ചൂഷണം ചെയ്യുന്നത്: ആവർത്തിച്ചുപയോഗിക്കുന്ന പാസ്‌വേഡുകൾ, പങ്കിടുന്ന OTP-കൾ, മാസ്ക് ചെയ്യാതെ നൽകുന്ന ആധാർ പകർപ്പുകൾ, കോൺടാക്റ്റുകളിലും ഫോട്ടോകളിലും ആക്സസ് നൽകിയ ആപ്പുകൾ. ബോധവൽക്കരണ ക്ലാസുകൾ ഈ അപകടങ്ങൾ വിശദീകരിക്കുന്നു, പക്ഷേ ആളുകൾ സ്വന്തം ശീലങ്ങൾ അപൂർവ്വമായേ പരിശോധിക്കാറുള്ളൂ.",
+"Our solution": "ഞങ്ങളുടെ പരിഹാരം",
+"ZeroTrace is a citizen self-check platform. In five minutes, a visitor tests their own password, checks it against leaks, practises logging in with MFA, scores their identity exposure and audits app permissions. Each station ends with a concrete fix the visitor can do today.": "ZeroTrace പൗരന്മാർക്കുള്ള സ്വയം പരിശോധനാ പ്ലാറ്റ്ഫോമാണ്. അഞ്ച് മിനിറ്റിനുള്ളിൽ സന്ദർശകൻ സ്വന്തം പാസ്‌വേഡ് പരിശോധിക്കുകയും ചോർച്ചകളുമായി താരതമ്യം ചെയ്യുകയും MFA ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യാൻ പരിശീലിക്കുകയും ഐഡന്റിറ്റി എക്സ്പോഷർ സ്കോർ ചെയ്യുകയും ആപ്പ് അനുമതികൾ വിലയിരുത്തുകയും ചെയ്യുന്നു. ഓരോ സ്റ്റേഷനും അവസാനിക്കുന്നത് സന്ദർശകന് ഇന്നുതന്നെ ചെയ്യാവുന്ന ഒരു കൃത്യമായ പരിഹാരത്തോടെയാണ്.",
+"Privacy by design": "രൂപകൽപ്പനയിൽ തന്നെ സ്വകാര്യത",
+"Standards-based": "മാനദണ്ഡങ്ങളെ അടിസ്ഥാനമാക്കിയത്",
+"Real SHA-1 hashing with the Web Crypto API, real TOTP codes per RFC 6238, and entropy-based strength estimation with pattern penalties.": "Web Crypto API ഉപയോഗിച്ചുള്ള യഥാർത്ഥ SHA-1 ഹാഷിംഗ്, RFC 6238 പ്രകാരമുള്ള യഥാർത്ഥ TOTP കോഡുകൾ, പാറ്റേൺ പെനാൽറ്റികളോടുകൂടിയ എൻട്രോപ്പി അടിസ്ഥാനമാക്കിയ ശക്തി കണക്കാക്കൽ.",
+"Built for Kerala": "കേരളത്തിനായി നിർമ്മിച്ചത്",
+"Detects local patterns attackers guess (Kerala@123, place names, common pet names, mobile numbers) and drills scams seen locally such as fake KYC, electricity bill and loan app frauds.": "ആക്രമണകാരികൾ ഊഹിക്കുന്ന പ്രാദേശിക പാറ്റേണുകൾ (Kerala@123, സ്ഥലപ്പേരുകൾ, സാധാരണ വളർത്തുപേരുകൾ, മൊബൈൽ നമ്പറുകൾ) കണ്ടെത്തുന്നു; വ്യാജ KYC, വൈദ്യുതി ബിൽ, ലോൺ ആപ്പ് തട്ടിപ്പുകൾ പോലെ പ്രാദേശികമായി കാണുന്ന തട്ടിപ്പുകൾ പരിശീലിപ്പിക്കുന്നു.",
+"Roadmap": "റോഡ്മാപ്പ്",
+"Voice guidance in Malayalam for senior citizens.": "മുതിർന്ന പൗരന്മാർക്കായി മലയാളത്തിൽ ശബ്ദ മാർഗ്ഗനിർദ്ദേശം.",
+"A browser extension that warns about password reuse and look-alike banking sites.": "പാസ്‌വേഡ് ആവർത്തനത്തെക്കുറിച്ചും ബാങ്കിംഗ് സൈറ്റുകളുടെ വ്യാജ പകർപ്പുകളെക്കുറിച്ചും മുന്നറിയിപ്പ് നൽകുന്ന ഒരു ബ്രൗസർ എക്സ്റ്റൻഷൻ.",
+"A WhatsApp self-check bot for students and families.": "വിദ്യാർത്ഥികൾക്കും കുടുംബങ്ങൾക്കും വേണ്ടിയുള്ള WhatsApp സ്വയം പരിശോധനാ ബോട്ട്.",
+"Anonymous, aggregate hygiene statistics for each district to help target awareness campaigns, shared only with consent.": "ബോധവൽക്കരണ കാമ്പയിനുകൾ ലക്ഷ്യമിടാൻ സഹായിക്കുന്ന, ഓരോ ജില്ലയുടെയും അജ്ഞാതവും സമാഹരിച്ചതുമായ ശുചിത്വ കണക്കുകൾ; സമ്മതത്തോടെ മാത്രം പങ്കിടുന്നു.",
+"Passkey enrolment walkthroughs for popular Indian banking and UPI apps.": "ജനപ്രിയ ഇന്ത്യൻ ബാങ്കിംഗ്, UPI ആപ്പുകൾക്കുള്ള പാസ്‌കീ എൻറോൾമെന്റ് വഴികാട്ടികൾ.",
+"Live check: this queries the public Pwned Passwords database (haveibeenpwned.com) using the same prefix-only method, so your password never leaves your device. If you are offline, it falls back to a small built-in list of commonly leaked passwords.": "തത്സമയ പരിശോധന: ഇതേ പ്രിഫിക്സ്-മാത്രം രീതി ഉപയോഗിച്ച് പൊതു Pwned Passwords ഡാറ്റാബേസിൽ (haveibeenpwned.com) അന്വേഷിക്കുന്നതിനാൽ നിങ്ങളുടെ പാസ്‌വേഡ് ഉപകരണത്തിന് പുറത്തുപോകുന്നില്ല. ഓഫ്‌ലൈൻ ആണെങ്കിൽ, സാധാരണയായി ചോർന്ന പാസ്‌വേഡുകളുടെ ഒരു ചെറിയ ബിൽറ്റ്-ഇൻ പട്ടികയിലേക്ക് മാറും.",
+"Checking the Pwned Passwords database...": "Pwned Passwords ഡാറ്റാബേസിൽ പരിശോധിക്കുന്നു...",
+"Found {n} times in real data breaches (Pwned Passwords). Stop using this password everywhere.": "യഥാർത്ഥ ഡാറ്റാ ചോർച്ചകളിൽ {n} തവണ കണ്ടെത്തി (Pwned Passwords). ഈ പാസ്‌വേഡ് എല്ലായിടത്തും ഉപയോഗിക്കുന്നത് നിർത്തുക.",
+"Not found in known breaches, but it is weak enough to be guessed quickly. Change it.": "അറിയപ്പെടുന്ന ചോർച്ചകളിൽ കണ്ടെത്തിയില്ല, പക്ഷേ വേഗത്തിൽ ഊഹിക്കാവുന്നത്ര ദുർബലമാണ്. മാറ്റുക.",
+"Not found in the Pwned Passwords breach database. Keep it unique to one account.": "Pwned Passwords ചോർച്ച ഡാറ്റാബേസിൽ കണ്ടെത്തിയില്ല. ഇത് ഒരു അക്കൗണ്ടിന് മാത്രമായി നിലനിർത്തുക.",
+"Found in the offline list of leaked passwords. Stop using this password everywhere.": "ചോർന്ന പാസ്‌വേഡുകളുടെ ഓഫ്‌ലൈൻ പട്ടികയിൽ കണ്ടെത്തി. ഈ പാസ്‌വേഡ് എല്ലായിടത്തും ഉപയോഗിക്കുന്നത് നിർത്തുക.",
+"Not in the offline list, but it is weak enough to be guessed quickly. Change it.": "ഓഫ്‌ലൈൻ പട്ടികയിൽ ഇല്ല, പക്ഷേ വേഗത്തിൽ ഊഹിക്കാവുന്നത്ര ദുർബലമാണ്. മാറ്റുക.",
+"Not found in the offline list. Keep it unique to one account.": "ഓഫ്‌ലൈൻ പട്ടികയിൽ കണ്ടെത്തിയില്ല. ഇത് ഒരു അക്കൗണ്ടിന് മാത്രമായി നിലനിർത്തുക.",
+"Live check unavailable (offline or blocked), so the small offline list was used instead.": "തത്സമയ പരിശോധന ലഭ്യമല്ല (ഓഫ്‌ലൈൻ അല്ലെങ്കിൽ തടഞ്ഞിരിക്കുന്നു), അതിനാൽ പകരം ചെറിയ ഓഫ്‌ലൈൻ പട്ടിക ഉപയോഗിച്ചു.",
+"One citizen platform to test your passwords, practise MFA, measure your identity exposure and audit app privacy. Everything runs on your own device; the only thing sent out is a 5-character hash prefix for the breach check.": "നിങ്ങളുടെ പാസ്‌വേഡുകൾ പരിശോധിക്കാനും MFA പരിശീലിക്കാനും ഡിജിറ്റൽ ഐഡന്റിറ്റി എത്രത്തോളം തുറന്നുകിടക്കുന്നു എന്ന് അളക്കാനും ആപ്പുകളുടെ സ്വകാര്യത വിലയിരുത്താനുമുള്ള പൗരന്മാർക്കായുള്ള ഒറ്റ പ്ലാറ്റ്ഫോം. എല്ലാം നിങ്ങളുടെ സ്വന്തം ഉപകരണത്തിൽ തന്നെയാണ് പ്രവർത്തിക്കുന്നത്; ചോർച്ച പരിശോധനയ്ക്കായി 5 അക്ഷരമുള്ള ഹാഷ് പ്രിഫിക്സ് മാത്രമാണ് പുറത്തേക്ക് അയയ്ക്കുന്നത്.",
+"ZeroTrace prototype by students of KMCT Institute of Technology and Management for the CLICK (Community-Led Initiative for Cyber-Resilient Kerala) Conclave. Educational demo; your password never leaves this page (the breach check sends only a 5-character hash prefix).": "KMCT ഇൻസ്റ്റിറ്റ്യൂട്ട് ഓഫ് ടെക്നോളജി ആൻഡ് മാനേജ്മെന്റിലെ വിദ്യാർത്ഥികൾ CLICK (Community-Led Initiative for Cyber-Resilient Kerala) കോൺക്ലേവിനായി തയ്യാറാക്കിയ ZeroTrace പ്രോട്ടോടൈപ്പ്. വിദ്യാഭ്യാസ ഡെമോ; നിങ്ങളുടെ പാസ്‌വേഡ് ഈ പേജിന് പുറത്തേക്ക് പോകുന്നില്ല (ചോർച്ച പരിശോധന 5 അക്ഷരമുള്ള ഹാഷ് പ്രിഫിക്സ് മാത്രമേ അയയ്ക്കൂ).",
+"All analysis runs in the browser. Passwords are never stored or transmitted. Breach checks use the Pwned Passwords API and send only a 5-character hash prefix (k-anonymity).": "എല്ലാ വിശകലനവും ബ്രൗസറിൽ തന്നെ നടക്കുന്നു. പാസ്‌വേഡുകൾ ഒരിക്കലും സൂക്ഷിക്കുകയോ അയയ്ക്കുകയോ ചെയ്യുന്നില്ല. ചോർച്ച പരിശോധന Pwned Passwords API-യിൽ 5 അക്ഷരമുള്ള ഹാഷ് പ്രിഫിക്സ് മാത്രമേ അയയ്ക്കൂ (k-അനോണിമിറ്റി)."
+};
+const REV={};for(const k in ML){if(!(ML[k] in REV))REV[ML[k]]=k}
+let lang='en';try{if(localStorage.getItem('zt-lang')==='ml')lang='ml'}catch(e){}
+const orig=new WeakMap(),attrOrig=new WeakMap();
+const SKIP={SCRIPT:1,STYLE:1,CANVAS:1,TEXTAREA:1};
+const norm=x=>x.replace(/\s+/g,' ').trim();
+function translateDom(){
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>SKIP[n.parentNode.nodeName]?NodeFilter.FILTER_REJECT:(n.nodeValue.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP)});
+  const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    const m=n.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/),cur=norm(m[2]);
+    let o=orig.get(n);if(o===undefined){o=REV[cur]||cur;orig.set(n,o)}
+    const out=(lang==='ml'&&ML[o])||o;
+    if(out!==cur)n.nodeValue=m[1]+out+m[3];
+  });
+  ['placeholder','aria-label','title'].forEach(a=>{
+    document.querySelectorAll('['+a+']').forEach(el=>{
+      let m=attrOrig.get(el);if(!m){m={};attrOrig.set(el,m)}
+      if(m[a]===undefined){const c=el.getAttribute(a);m[a]=REV[c]||c}
+      el.setAttribute(a,(lang==='ml'&&ML[m[a]])||m[a]);
+    });
+  });
+}
+const ZT=window.ZT={hooks:[],lang:()=>lang,
+  T(s,o){let r=(lang==='ml'&&ML[s])||s;if(o)for(const k in o)r=r.split('{'+k+'}').join(o[k]);return r},
+  set(l){lang=l==='ml'?'ml':'en';try{localStorage.setItem('zt-lang',lang)}catch(e){}
+    document.documentElement.lang=lang;
+    translateDom();
+    ZT.hooks.forEach(h=>{try{h()}catch(e){console.error(e)}});
+    document.querySelectorAll('.langsw button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));}};
+document.querySelectorAll('.langsw button').forEach(b=>b.addEventListener('click',()=>ZT.set(b.dataset.lang)));
+})();
+</script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const T=(s,o)=>ZT.T(s,o);
+const done=new Set();
+function mark(v){done.add(v);document.querySelectorAll('#tabs a').forEach(a=>{if(done.has(a.dataset.v))a.classList.add('done')});
+  const n=['password','breach','mfa','exposure','apps','quiz'].filter(x=>done.has(x)).length;
+  $('#progTxt').textContent=n+'/6';document.querySelectorAll('.progress i').forEach((el,i)=>el.classList.toggle('on',i<n));}
+/* routing */
+const views=['password','breach','mfa','exposure','apps','quiz','about'];
+function route(){let v=(location.hash||'#password').slice(1);if(!views.includes(v))v='password';
+  views.forEach(x=>{$('#v-'+x).hidden=x!==v});
+  document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});}
+addEventListener('hashchange',()=>{route();window.scrollTo({top:0})});route();
+
+/* ---------- 1 PASSWORD ---------- */
+const COMMON=["123456","password","123456789","12345678","12345","qwerty","1234567","111111","123123","abc123","password1","1234567890","000000","iloveyou","admin","welcome","monkey","dragon","sunshine","princess","football","cricket","india123","india@123","kerala","kerala123","kerala@123","malappuram","kozhikode","qwerty123","1q2w3e4r","asdfgh","zxcvbnm","654321","987654321","112233","121212","666666","888888","786786","786","sachin","krishna","ganesh","jesus","allah","lovely","babygirl","chinnu","ammu","kannan","manu","appu","unni","test123","pass@123","admin@123","welcome123","p@ssw0rd","password@123","india","1qaz2wsx","iloveu","asdf1234","abcd1234"];
+const WORDS=["password","kerala","india","malappuram","kozhikode","calicut","kochi","cochin","thrissur","kannur","manjeri","perinthalmanna","tirur","admin","welcome","love","amma","achan","ammu","chinnu","kuttan","appu","unni","manu","kannan","krishna","ganesh","sachin","messi","ronaldo","neymar","dhoni","virat","cricket","football","mohanlal","mammootty","vijay","jesus","allah","god","qwerty","monkey","dragon","princess","sunshine","baby","shadow","master","hello","login","user","test","secret","mobile","iphone","samsung","kmct"];
+const leet=s=>s.toLowerCase().replace(/@/g,'a').replace(/0/g,'o').replace(/[1!|]/g,'i').replace(/3/g,'e').replace(/[$5]/g,'s').replace(/7/g,'t').replace(/4/g,'a');
+const SEQS=["abcdefghijklmnopqrstuvwxyz","0123456789","qwertyuiop","asdfghjkl","zxcvbnm","1qaz2wsx3edc"];
+function hasSeq(p){const s=p.toLowerCase();for(const q of SEQS){const r=[...q].reverse().join('');for(let i=0;i+3<=q.length;i++){if(s.includes(q.slice(i,i+3))||s.includes(r.slice(i,i+3)))return true}}return false}
+function analyse(p){
+  const flags=[];let pool=0;
+  if(/[a-z]/.test(p))pool+=26;if(/[A-Z]/.test(p))pool+=26;if(/\d/.test(p))pool+=10;if(/[^a-zA-Z0-9]/.test(p))pool+=33;
+  let ent=p.length?p.length*Math.log2(Math.max(pool,1)):0;
+  const low=p.toLowerCase(),lt=leet(p);
+  if(COMMON.includes(low)||COMMON.includes(lt)){flags.push(['bad','On the list of most-used passwords. Attackers try these in the first second.']);ent=Math.min(ent,6)}
+  const w=WORDS.filter(x=>x.length>=3&&(low.includes(x)||lt.includes(x)));
+  if(w.length){flags.push(['bad','Contains a guessable word or name: "{w}". Swapping letters for symbols (a→@) does not help.',{w:w.sort((a,b)=>b.length-a.length)[0]}]);
+    const L=w.sort((a,b)=>b.length-a.length)[0].length;ent=Math.max(ent-L*Math.log2(Math.max(pool,1))+16,Math.min(ent,10))}
+  if(/[6-9]\d{9}/.test(p)){flags.push(['bad','Looks like a mobile number. Your number is public on WhatsApp and UPI.']);ent*=0.5}
+  if(/(19[4-9]\d|20[0-3]\d)/.test(p)){flags.push(['warn','Contains a year, likely a birth year. Birthdays are easy to find on social media.']);ent*=0.8}
+  if(hasSeq(p)){flags.push(['warn','Has a sequence or keyboard run (123, abc, qwe).']);ent*=0.8}
+  if(/(.)\1\1/.test(p)){flags.push(['warn','Repeats the same character three or more times.']);ent*=0.85}
+  if(/^[A-Z][a-z]+[^a-zA-Z]*\d+[^a-zA-Z0-9]*$|^[A-Z][a-z]+[^a-zA-Z0-9]\d+$/.test(p)){flags.push(['warn','Follows the classic pattern "Word + symbol + numbers", which cracking tools try early.']);ent*=0.75}
+  if(p.length<12&&p.length>0)flags.push(['warn','Shorter than 12 characters. Length matters more than complexity.']);
+  if(p.length>=16&&!flags.some(f=>f[0]==='bad'))flags.push(['good','Long enough to resist offline guessing.']);
+  if(pool>=60&&p.length>=12&&!flags.some(f=>f[0]==='bad'))flags.push(['good','Mixes letters, numbers and symbols.']);
+  return {ent:Math.max(0,ent),flags,len:p.length};
+}
+function fmtTime(sec){if(sec<1)return T('Instantly');const u=[['years',31557600],['days',86400],['hours',3600],['minutes',60],['seconds',1]];
+  if(sec>31557600*1e6)return T('Millions of years+');for(const [n,s] of u){if(sec>=s){const v=sec/s;return(v>=100?Math.round(v).toLocaleString('en-IN'):v.toFixed(1))+' '+T(n)}}return T('Instantly')}
+function renderPw(){const p=$('#pw').value,r=analyse(p);
+  const secs=Math.pow(2,r.ent)/2/1e10;
+  const lv=r.ent<28?['Very weak','var(--bad)',12]:r.ent<36?['Weak','var(--bad)',28]:r.ent<60?['Fair','var(--warn)',55]:r.ent<80?['Strong','var(--good)',80]:['Very strong','var(--good)',100];
+  $('#pwBar').style.width=(p?lv[2]:0)+'%';$('#pwBar').style.background=lv[1];
+  $('#pwVerdict').textContent=p?T(lv[0]):T('Type a password');$('#pwVerdict').style.color=p?lv[1]:'';
+  $('#pwSub').textContent=p?T('Offline GPU attack estimate'):'';
+  $('#pwLen').textContent=r.len;$('#pwEnt').textContent=Math.round(r.ent)+' '+T('bits');$('#pwTime').textContent=p?fmtTime(secs):'—';
+  $('#pwFlags').innerHTML=r.flags.map(f=>'<li><span class="pill p-'+f[0]+'">'+T(f[0]==='bad'?'Risk':f[0]==='warn'?'Weak spot':'Good')+'</span><span>'+T(f[1],f[2]).replace(/</g,'&lt;')+'</span></li>').join('');
+  if(p&&r.ent>=60)mark('password');}
+$('#pw').addEventListener('input',renderPw);renderPw();
+$('#pwShow').addEventListener('click',e=>{const t=$('#pw').type==='password';$('#pw').type=t?'text':'password';e.target.textContent=t?T('Hide'):T('Show')});
+const PW=["chaya","mazha","vallam","theyyam","pooram","kayal","thengu","aana","meen","kappa","puttu","chenda","onam","nila","kuyil","mango","pazham","ela","kadal","thira","vanchi","kattu","malai","nadi","poovu","thamara","mayil","kili","pulli","sandhya","ravile","vela","kalari","mappila","oppana","duff","biryani","pathiri","halwa","sulaimani","boat","river","monsoon","coconut","harbour","lantern","pepper","cardamom","ginger","teak","rosewood","jackfruit","banyan","heron","otter","dolphin","falcon","comet","orbit","planet","rocket","pixel","quartz","marble","copper","silver","amber","indigo","violet","maroon","olive","saffron","cobalt","canyon","glacier","meadow","forest","island","valley","summit","harvest","tractor","bicycle","scooter","autorickshaw","ferry","railway","station","market","library","teacher","student","doctor","farmer","fisher","potter","weaver","drummer","dancer","painter","singer","poet","pilot","sailor","tiger","leopard","elephant","peacock","parrot","sparrow","crow","owl","turtle","crab","prawn","squid","lotus","jasmine","hibiscus","tulsi","neem","bamboo","cashew","pineapple","papaya","guava","tamarind","banana","rice","dosa","idli","payasam","avial","sambar","rasam","appam","stew","ghee","jaggery","honey","thunder","breeze","cloud","rainbow","sunrise","midnight","twilight","window","ladder","bucket","umbrella","compass","anchor","paddle","kite","drum","flute","violin","guitar","veena","mridangam","temple","mosque","church","lighthouse","bridge","tunnel","canal","lagoon"];
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+let lastGen='';
+$('#genPhrase').addEventListener('click',()=>{const w=[];for(let i=0;i<5;i++){let x=PW[rnd(PW.length)];if(rnd(2))x=x[0].toUpperCase()+x.slice(1);w.push(x)}lastGen=w.join('-')+'-'+(10+rnd(90));$('#genOut').textContent=lastGen});
+$('#genRand').addEventListener('click',()=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_=+?';let s='';for(let i=0;i<16;i++)s+=c[rnd(c.length)];lastGen=s;$('#genOut').textContent=s});
+$('#genTest').addEventListener('click',()=>{if(!lastGen)$('#genPhrase').click();$('#pw').value=lastGen;$('#pw').type='text';$('#pwShow').textContent=T('Hide');renderPw()});
+$('#genPhrase').click();
+
+/* ---------- 2 BREACH ---------- */
+const hex=buf=>[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
+const sha1=async s=>hex(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(s)));
+let leaked=null;
+async function pwnedCount(h){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+  try{const r=await fetch('https://api.pwnedpasswords.com/range/'+h.slice(0,5),{headers:{'Add-Padding':'true'},signal:ac.signal});
+    if(!r.ok)throw new Error('HTTP '+r.status);const suf=h.slice(5);
+    for(const line of (await r.text()).split('\n')){const i=line.indexOf(':');if(i>0&&line.slice(0,i).trim()===suf)return parseInt(line.slice(i+1),10)||0}
+    return 0}finally{clearTimeout(tm)}}
+function setR(el,cls,k,o){el.hidden=false;el.className=('result '+cls).trim();el.dataset.k=k;el.dataset.o=o?JSON.stringify(o):'';el.textContent=T(k,o)}
+async function leakedSet(){if(leaked)return leaked;leaked=new Set();
+  const variants=new Set();COMMON.forEach(c=>{variants.add(c);variants.add(c[0].toUpperCase()+c.slice(1));variants.add(c.toUpperCase())});
+  for(const v of variants)leaked.add(await sha1(v));return leaked}
+$('#bpGo').addEventListener('click',async()=>{const p=$('#bp').value;const res=$('#bpRes');
+  if(!p){setR(res,'r-warn','Type a password to check.');return}
+  let h;try{h=await sha1(p)}catch(e){setR(res,'r-warn','This browser blocked secure hashing. Open the page over https to run the check.');return}
+  $('#bpSteps').hidden=false;$('#bpHash').innerHTML='<span class="pre">'+h.slice(0,5)+'</span><span class="suf">'+h.slice(5)+'</span>';$('#bpPre').textContent=h.slice(0,5);
+  const note=$('#bpNote');note.hidden=true;setR(res,'','Checking the Pwned Passwords database...');
+  let count=0,live=true;
+  try{count=await pwnedCount(h)}catch(e){live=false;count=(await leakedSet()).has(h)?1:0}
+  const strength=analyse(p).ent;
+  if(count>0)setR(res,'r-bad',live?'Found {n} times in real data breaches (Pwned Passwords). Stop using this password everywhere.':'Found in the offline list of leaked passwords. Stop using this password everywhere.',{n:count.toLocaleString('en-IN')});
+  else if(strength<36)setR(res,'r-warn',live?'Not found in known breaches, but it is weak enough to be guessed quickly. Change it.':'Not in the offline list, but it is weak enough to be guessed quickly. Change it.');
+  else setR(res,'r-good',live?'Not found in the Pwned Passwords breach database. Keep it unique to one account.':'Not found in the offline list. Keep it unique to one account.');
+  if(!live){note.hidden=false;note.dataset.k='Live check unavailable (offline or blocked), so the small offline list was used instead.';note.textContent=T(note.dataset.k)}
+  mark('breach')});
+
+/* ---------- 3 MFA / TOTP ---------- */
+const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const secretBytes=new Uint8Array(20);crypto.getRandomValues(secretBytes);
+function b32(bytes){let bits='',out='';bytes.forEach(b=>bits+=b.toString(2).padStart(8,'0'));for(let i=0;i+5<=bits.length;i+=5)out+=B32[parseInt(bits.slice(i,i+5),2)];return out}
+$('#secret').textContent=b32(secretBytes).replace(/(.{4})/g,'$1 ').trim();
+let hkey=null;
+async function totp(counter){if(!hkey)hkey=await crypto.subtle.importKey('raw',secretBytes,{name:'HMAC',hash:'SHA-1'},false,['sign']);
+  const buf=new ArrayBuffer(8),dv=new DataView(buf);dv.setUint32(0,Math.floor(counter/4294967296));dv.setUint32(4,counter>>>0);
+  const mac=new Uint8Array(await crypto.subtle.sign('HMAC',hkey,buf));const o=mac[19]&15;
+  const code=((mac[o]&127)<<24|mac[o+1]<<16|mac[o+2]<<8|mac[o+3])%1e6;return String(code).padStart(6,'0')}
+let curStep=-1;
+async function tick(){const now=Date.now()/1000,step=Math.floor(now/30),left=30-Math.floor(now%30);
+  if(step!==curStep){curStep=step;try{const c=await totp(step);$('#totp').textContent=c.slice(0,3)+' '+c.slice(3)}catch(e){$('#totp').textContent='n/a'}}
+  $('#totpBar').style.width=(left/30*100)+'%';$('#totpLeft').textContent=T('Refreshes in {n}s',{n:left})}
+tick();setInterval(tick,1000);
+const DEMO_PASS='Theyyam-Kayal-42';
+function mres(cls,t){setR($('#mRes'),cls,t)}
+$('#mLogin').addEventListener('click',async()=>{const p=$('#mPass').value,o=$('#mOtp').value.replace(/\D/g,'');
+  if(p!==DEMO_PASS)return mres('r-bad','Wrong password. Use the hint above the box.');
+  if(o.length!==6)return mres('r-warn','Password accepted. Now enter the 6-digit code shown on the phone.');
+  const s=Math.floor(Date.now()/30000);const ok=[s-1,s,s+1];
+  for(const c of ok){if(await totp(c)===o){mres('r-good','Logged in. Password plus a code from your phone: two factors verified.');mfaDone.login=true;chkMfa();return}}
+  mres('r-bad','Code rejected. Codes change every 30 seconds. Use the one on the phone now.')});
+$('#mAttacker').addEventListener('click',()=>{$('#mPass').value=DEMO_PASS;$('#mOtp').value='';mres('r-warn','The attacker has your leaked password but not your phone. Without the 6-digit code the login stops here. This is why MFA blocks most account takeovers.')});
+const mfaDone={login:false,scam:false};function chkMfa(){if(mfaDone.login&&mfaDone.scam)mark('mfa')}
+function scam(ok){const r=$('#scamRes');r.hidden=false;
+  if(ok){setR(r,'r-good','Right call. Banks never ask for OTPs. Knowing your name and card digits proves nothing; that data leaks easily. If you already shared an OTP and lost money, call 1930 immediately.');mfaDone.scam=true;chkMfa()}
+  else{setR(r,'r-bad','Money gone. The OTP was for a transfer from your account, not a KYC update. Hang up on anyone who asks for an OTP, PIN or screen-sharing app. Try again.')}}
+$('#scamShare').addEventListener('click',()=>scam(false));$('#scamRefuse').addEventListener('click',()=>scam(true));
+
+/* ---------- 4 EXPOSURE ---------- */
+const EXP=[
+ [12,'I use the same password on two or more accounts','Change to unique passwords, starting with email, using a password manager.'],
+ [12,'My email or social accounts have no two-step verification','Turn on an authenticator app or passkey for email, WhatsApp, Instagram and banking.'],
+ [10,'I have given a full Aadhaar photocopy without masking it','Download Masked Aadhaar from the UIDAI site and write the purpose and date across any copy you hand over.'],
+ [8,'My Aadhaar biometrics are not locked','Lock biometrics in the mAadhaar app or on the UIDAI site. Unlock only when you need to verify.'],
+ [9,'My date of birth, school and phone number are visible on my public profile','Hide birth year, phone number and school. These answer security questions and identity checks.'],
+ [7,'I post my live location or tag places while I am there','Post after you leave, and turn off location metadata for photos.'],
+ [8,'I have done UPI or banking on free public Wi-Fi','Use mobile data for payments. Public Wi-Fi can be spoofed.'],
+ [10,'WhatsApp two-step verification PIN is not set','Set it in WhatsApp → Settings → Account → Two-step verification. It stops SIM-based hijacking.'],
+ [7,'I install APKs from links or Telegram groups','Install only from the official app store. Side-loaded APKs often carry SMS-stealing malware.'],
+ [9,'I have shared a screen or installed a remote-access app at a caller\'s request','Uninstall the app now, change banking passwords and inform your bank.'],
+ [8,'My phone has no screen lock, or the lock is a simple pattern','Use a 6-digit PIN or biometrics and turn on Find My Device.'],
+];
+$('#expList').innerHTML=EXP.map((e,i)=>'<label class="check"><input type="checkbox" id="ex'+i+'" data-i="'+i+'"><span>'+e[1]+'</span></label>').join('');
+const MAXE=EXP.reduce((a,e)=>a+e[0],0);
+let expTouched=false;
+function renderExp(quiet){const on=[...document.querySelectorAll('#expList input:checked')].map(x=>+x.dataset.i);
+  const sc=Math.round(on.reduce((a,i)=>a+EXP[i][0],0)/MAXE*100);
+  window.__aegis=window.__aegis||{};window.__aegis.exp=sc;dispatchEvent(new Event('aegis-score'));$('#expNum').textContent=sc;const col=sc<25?'var(--good)':sc<55?'var(--warn)':'var(--bad)';
+  $('#gArc').setAttribute('stroke-dasharray',sc+' 100');$('#gArc').setAttribute('stroke',col);$('#expNum').style.color=col;
+  $('#expLbl').textContent=T((sc<25?'Low':sc<55?'Moderate':'High')+' exposure · score out of 100');
+  $('#expFix').innerHTML=on.length?on.sort((a,b)=>EXP[b][0]-EXP[a][0]).map(i=>'<li><span class="pill '+(EXP[i][0]>=10?'p-bad':'p-warn')+'">'+T(EXP[i][0]>=10?'Urgent':'Fix')+'</span><span>'+T(EXP[i][2])+'</span></li>').join(''):'<li><span class="pill p-good">'+T('Good')+'</span><span>'+T('No exposures ticked. Keep these habits.')+'</span></li>';
+  if(!quiet){expTouched=true;mark('exposure')}}
+$('#expList').addEventListener('change',()=>renderExp());
+
+/* ---------- 5 APPS ---------- */
+const PERMS=['Contacts','SMS','Call logs','Location','Camera','Microphone','Photos & files','Phone'];
+const APPS={
+ 'Torch / flashlight':{need:['Camera'],note:'A torch needs only the camera flash.'},
+ 'Calculator':{need:[],note:'A calculator needs no permissions at all.'},
+ 'Instant loan app':{need:['Camera'],note:'A camera for KYC is reasonable. Contacts, photos or SMS access is a red flag: some illegal loan apps use it to harass borrowers and their families.'},
+ 'Photo editor':{need:['Photos & files','Camera'],note:'Needs your photos and camera, nothing else.'},
+ 'Messaging app':{need:['Contacts','Camera','Microphone','Photos & files','Phone'],note:'Messaging apps legitimately use contacts and media. SMS and call log access is still unnecessary.'},
+ 'Maps / navigation':{need:['Location','Microphone'],note:'Needs location; microphone is for voice search.'},
+ 'Mobile game':{need:[],note:'Most games need nothing. Location, contacts or microphone access usually feeds ad trackers.'},
+ 'Bank / UPI app':{need:['SMS','Phone','Camera','Location'],note:'Bank apps verify your SIM using SMS and phone, and scan QR codes with the camera. Make sure it is the official app from your bank.'},
+};
+const SENS={'SMS':'Can read OTPs','Contacts':'Can copy your whole contact list','Call logs':'Reveals who you talk to','Photos & files':'Can upload your personal photos','Location':'Tracks where you are','Microphone':'Can record audio','Camera':'Can take pictures','Phone':'Reads phone number and SIM details'};
+$('#appType').innerHTML=Object.keys(APPS).map(k=>'<option value="'+k+'">'+k+'</option>').join('');
+$('#permList').innerHTML=PERMS.map((p,i)=>'<label class="check"><input type="checkbox" id="pm'+i+'" value="'+p+'"><span>'+p+'</span></label>').join('');
+function presetApp(){const k=$('#appType').value;const preset=k==='Instant loan app'?['Contacts','SMS','Camera','Photos & files','Location']:k==='Torch / flashlight'?['Camera','Location','Contacts']:APPS[k].need;
+  document.querySelectorAll('#permList input').forEach(x=>x.checked=preset.includes(x.value));renderApp()}
+function renderApp(quiet){const k=$('#appType').value,a=APPS[k];const asked=[...document.querySelectorAll('#permList input:checked')].map(x=>x.value);
+  const extra=asked.filter(p=>!a.need.includes(p));
+  window.__aegis=window.__aegis||{};window.__aegis.apps=[0,40,70,90,100][Math.min(extra.length,4)];dispatchEvent(new Event('aegis-score'));
+  $('#appVerdict').textContent=T(extra.length===0?'Looks reasonable':extra.length<=1?'One permission to deny':'{n} permissions to deny',{n:extra.length});
+  $('#appVerdict').style.color=extra.length===0?'var(--good)':extra.length<=1?'var(--warn)':'var(--bad)';
+  $('#appFlags').innerHTML=extra.map(p=>'<li><span class="pill p-bad">'+T('Deny')+'</span><span><b>'+T(p)+'</b>: '+T(SENS[p])+'. '+T('Not needed for this app.')+'</span></li>').join('')+
+    asked.filter(p=>a.need.includes(p)).map(p=>'<li><span class="pill p-good">'+T('OK')+'</span><span><b>'+T(p)+'</b>: '+T('fits what the app does.')+'</span></li>').join('')+
+    '<li><span class="pill p-warn">'+T('Note')+'</span><span>'+T(a.note)+'</span></li>';
+  if(!quiet)mark('apps')}
+$('#appType').value='Instant loan app';
+$('#appType').addEventListener('change',presetApp);$('#permList').addEventListener('change',()=>renderApp());presetApp();
+done.delete('apps');document.querySelector('#tabs a[data-v="apps"]').classList.remove('done');
+
+/* ---------- 6 QUIZ ---------- */
+const Q=[
+ ['A caller says he is from your bank and needs the OTP to stop your card being blocked. What do you do?',['Share it, because he knows your card number','Hang up and call the number printed on your card','Share only the first three digits'],1,'Banks never ask for OTPs. Callers often already have leaked card details.'],
+ ['Which second factor is hardest for a phishing site to steal?',['SMS OTP','Security question','Passkey or hardware security key'],2,'Passkeys are tied to the real website, so a fake site cannot use them.'],
+ ['What is the best password habit?',['One strong password for every site','A unique long passphrase per account, kept in a password manager','Change your password every week'],1,'Reuse means one leak opens every account.'],
+ ['A hotel asks for a copy of your Aadhaar. What should you give?',['A Masked Aadhaar with the purpose and date written on it','A full colour photocopy','A photo of the card on WhatsApp'],0,'Masked Aadhaar hides the first 8 digits.'],
+ ['You get an SMS: "Electricity will be disconnected tonight, pay at this link." What do you do?',['Pay quickly to avoid disconnection','Call the number in the SMS','Check your bill only in the official app or website'],2,'Fake bill messages create panic so you click without thinking.'],
+ ['An instant loan app asks to read your contacts and photos. What should you do?',['Allow it, it is needed for the loan','Deny it and check whether the lender is RBI-registered','Allow it only once'],1,'Some illegal loan apps misuse contacts and photos to harass borrowers.'],
+ ['"Customer care" asks you to install AnyDesk to fix a refund. What do you do?',['Install it, they are helping','Refuse; remote-access apps let them see and control your phone','Install it but switch off the screen'],1,'Screen-sharing lets fraudsters see OTPs and control banking apps.'],
+ ['You just lost money in an online fraud. What is the first step?',['Wait a day to see if it returns','Post about it on social media','Call 1930 immediately and report on cybercrime.gov.in'],2,'Fast reporting gives the best chance of freezing the money.'],
+];
+const QML=[["ബാങ്കിൽ നിന്നാണെന്ന് പറഞ്ഞ് ഒരാൾ വിളിച്ച്, കാർഡ് ബ്ലോക്ക് ആകാതിരിക്കാൻ OTP വേണമെന്ന് പറയുന്നു. നിങ്ങൾ എന്തു ചെയ്യും?", ["അയാൾക്ക് കാർഡ് നമ്പർ അറിയാവുന്നതിനാൽ പങ്കിടും", "കോൾ കട്ട് ചെയ്ത് കാർഡിൽ അച്ചടിച്ചിരിക്കുന്ന നമ്പറിൽ വിളിക്കും", "ആദ്യത്തെ മൂന്ന് അക്കങ്ങൾ മാത്രം പങ്കിടും"], "ബാങ്കുകൾ ഒരിക്കലും OTP ചോദിക്കില്ല. വിളിക്കുന്നവരുടെ കൈവശം ചോർന്ന കാർഡ് വിവരങ്ങൾ പലപ്പോഴും ഉണ്ടായിരിക്കും."], ["ഫിഷിംഗ് സൈറ്റിന് മോഷ്ടിക്കാൻ ഏറ്റവും ബുദ്ധിമുട്ടുള്ള രണ്ടാം ഘടകം ഏതാണ്?", ["SMS OTP", "സെക്യൂരിറ്റി ചോദ്യം", "പാസ്‌കീ അല്ലെങ്കിൽ ഹാർഡ്‌വെയർ സെക്യൂരിറ്റി കീ"], "പാസ്‌കീകൾ യഥാർത്ഥ വെബ്സൈറ്റുമായി മാത്രം ബന്ധിപ്പിച്ചിരിക്കുന്നതിനാൽ വ്യാജ സൈറ്റിന് അവ ഉപയോഗിക്കാനാവില്ല."], ["ഏറ്റവും നല്ല പാസ്‌വേഡ് ശീലം ഏതാണ്?", ["എല്ലാ സൈറ്റുകൾക്കും ഒരേ ശക്തമായ പാസ്‌വേഡ്", "ഓരോ അക്കൗണ്ടിനും വെവ്വേറെ നീണ്ട പാസ്‌ഫ്രേസ്, പാസ്‌വേഡ് മാനേജറിൽ സൂക്ഷിക്കുക", "ആഴ്ചതോറും പാസ്‌വേഡ് മാറ്റുക"], "ഒരേ പാസ്‌വേഡ് ആവർത്തിച്ചാൽ ഒരു ചോർച്ച എല്ലാ അക്കൗണ്ടുകളും തുറന്നുകൊടുക്കും."], ["ഒരു ഹോട്ടൽ നിങ്ങളുടെ ആധാറിന്റെ പകർപ്പ് ചോദിക്കുന്നു. നിങ്ങൾ എന്താണ് നൽകേണ്ടത്?", ["ആവശ്യവും തീയതിയും എഴുതിയ മാസ്ക്ഡ് ആധാർ", "പൂർണ്ണ കളർ ഫോട്ടോകോപ്പി", "കാർഡിന്റെ ഫോട്ടോ WhatsApp-ൽ"], "മാസ്ക്ഡ് ആധാർ ആദ്യത്തെ 8 അക്കങ്ങൾ മറയ്ക്കുന്നു."], ["ഒരു SMS വരുന്നു: \"ഇന്ന് രാത്രി വൈദ്യുതി വിച്ഛേദിക്കും, ഈ ലിങ്കിൽ പണമടയ്ക്കുക.\" നിങ്ങൾ എന്തു ചെയ്യും?", ["കണക്ഷൻ പോകാതിരിക്കാൻ വേഗം പണമടയ്ക്കും", "SMS-ലെ നമ്പറിൽ വിളിക്കും", "ഔദ്യോഗിക ആപ്പിലോ വെബ്സൈറ്റിലോ മാത്രം ബിൽ പരിശോധിക്കും"], "വ്യാജ ബിൽ സന്ദേശങ്ങൾ പരിഭ്രാന്തി ഉണ്ടാക്കി, ചിന്തിക്കാതെ നിങ്ങളെ ക്ലിക്ക് ചെയ്യിക്കുന്നു."], ["ഒരു ഇൻസ്റ്റന്റ് ലോൺ ആപ്പ് നിങ്ങളുടെ കോൺടാക്റ്റുകളും ഫോട്ടോകളും വായിക്കാൻ അനുമതി ചോദിക്കുന്നു. നിങ്ങൾ എന്തു ചെയ്യണം?", ["വായ്പയ്ക്ക് ആവശ്യമാണല്ലോ എന്ന് കരുതി അനുവദിക്കും", "നിരസിച്ച് വായ്പ നൽകുന്നവർ RBI-യിൽ രജിസ്റ്റർ ചെയ്തിട്ടുണ്ടോ എന്ന് പരിശോധിക്കും", "ഒരു തവണ മാത്രം അനുവദിക്കും"], "ചില നിയമവിരുദ്ധ ലോൺ ആപ്പുകൾ കോൺടാക്റ്റുകളും ഫോട്ടോകളും ദുരുപയോഗം ചെയ്ത് വായ്പയെടുത്തവരെ ഉപദ്രവിക്കുന്നു."], ["\"കസ്റ്റമർ കെയർ\" റീഫണ്ട് ശരിയാക്കാൻ AnyDesk ഇൻസ്റ്റാൾ ചെയ്യാൻ ആവശ്യപ്പെടുന്നു. നിങ്ങൾ എന്തു ചെയ്യും?", ["അവർ സഹായിക്കുകയല്ലേ എന്ന് കരുതി ഇൻസ്റ്റാൾ ചെയ്യും", "നിരസിക്കും; റിമോട്ട്-ആക്സസ് ആപ്പുകൾ വഴി അവർക്ക് നിങ്ങളുടെ ഫോൺ കാണാനും നിയന്ത്രിക്കാനും കഴിയും", "ഇൻസ്റ്റാൾ ചെയ്ത് സ്ക്രീൻ ഓഫ് ചെയ്യും"], "സ്ക്രീൻ ഷെയറിംഗ് വഴി തട്ടിപ്പുകാർക്ക് OTP കാണാനും ബാങ്കിംഗ് ആപ്പുകൾ നിയന്ത്രിക്കാനും കഴിയും."], ["നിങ്ങൾക്ക് ഇപ്പോൾ ഓൺലൈൻ തട്ടിപ്പിൽ പണം നഷ്ടപ്പെട്ടു. ആദ്യ ഘട്ടം എന്താണ്?", ["പണം തിരികെ വരുമോ എന്ന് ഒരു ദിവസം കാത്തിരിക്കും", "സോഷ്യൽ മീഡിയയിൽ പോസ്റ്റ് ചെയ്യും", "ഉടൻ 1930-ൽ വിളിക്കുകയും cybercrime.gov.in-ൽ റിപ്പോർട്ട് ചെയ്യുകയും ചെയ്യും"], "വേഗത്തിൽ റിപ്പോർട്ട് ചെയ്താൽ പണം മരവിപ്പിക്കാൻ ഏറ്റവും നല്ല സാധ്യതയുണ്ട്."]];
+let qi=0,score=0,answered=false,picked=-1;
+function qtext(i){return ZT.lang()==='ml'?{q:QML[i][0],o:QML[i][1],e:QML[i][2]}:{q:Q[i][0],o:Q[i][1],e:Q[i][3]}}
+function applyPick(){const q=Q[qi];
+  document.querySelectorAll('#quizBox .opt').forEach(b=>{const i=+b.dataset.i;if(i===q[2])b.classList.add('right');else if(i===picked)b.classList.add('wrong')});
+  $('#qExp').hidden=false;$('#qExp').textContent=qtext(qi).e;$('#qNext').disabled=false}
+function renderQ(){const box=$('#quizBox');
+  if(qi>=Q.length){box.innerHTML='<div class="quizq"><div class="eyebrow" style="color:var(--accent)">'+T('Result')+'</div><h3 style="font-size:22px">'+T('{s} / {n} correct',{s:score,n:Q.length})+'</h3><p class="small" style="margin:0">'+T(score>=7?'Excellent hygiene. Share these habits with your family.':score>=5?'Good, with a few gaps. Revisit the stations you missed.':'Time to tighten up. Go through Stations 1 to 5 again.')+'</p><div class="row"><button id="qAgain" type="button">'+T('Retake quiz')+'</button></div></div>';
+    $('#qAgain').addEventListener('click',()=>{qi=0;score=0;renderQ()});updCert();mark('quiz');return}
+  const q=qtext(qi);answered=false;picked=-1;
+  box.innerHTML='<div class="quizq"><div class="eyebrow">'+T('Question {i} of {n}',{i:qi+1,n:Q.length})+'</div><h3>'+q.q+'</h3><div class="opts">'+q.o.map((o,i)=>'<button class="opt" type="button" data-i="'+i+'">'+o+'</button>').join('')+'</div><div id="qExp" class="small" hidden></div><div class="row"><button class="primary" id="qNext" type="button" disabled>'+T('Next')+'</button></div></div>';
+  box.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{if(answered)return;answered=true;picked=+b.dataset.i;if(picked===Q[qi][2])score++;applyPick()}));
+  $('#qNext').addEventListener('click',()=>{qi++;renderQ()})}
+function updCert(){const n=$('#cName').value.trim();$('#cWho').textContent=n||T('Your name');
+  if(qi>=Q.length){const st=['password','breach','mfa','exposure','apps'].filter(x=>done.has(x)).length;$('#cScore').textContent=T('Hygiene score {s}/{n} · {st} of 5 stations completed',{s:score,n:Q.length,st:st})}}
+$('#cName').addEventListener('input',updCert);renderQ();
+ZT.hooks.push(function(){
+  renderPw();
+  document.querySelectorAll('[data-k]').forEach(el=>{el.textContent=ZT.T(el.dataset.k,el.dataset.o?JSON.parse(el.dataset.o):undefined)});
+  tick();
+  if(expTouched)renderExp(true);
+  renderApp(true);
+  const was=answered,pk=picked;renderQ();if(was&&qi<Q.length){answered=true;picked=pk;applyPick()}
+  updCert();
+});
+})();
+</script>
+
+<script>
+(function(){var c=document.getElementById('rain');if(!c||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+var x=c.getContext('2d'),ch='01アイウエオカキクケコ{}[]<>/\\;:$#%&*+=ABCDEF',fs=16,cols,drops;
+function size(){c.width=innerWidth;c.height=innerHeight;cols=Math.ceil(c.width/fs);drops=Array.from({length:cols},function(){return Math.random()*-50})}
+size();addEventListener('resize',size);
+setInterval(function(){x.fillStyle='rgba(2,5,3,.12)';x.fillRect(0,0,c.width,c.height);x.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--rain')||'#00ff66';x.font=fs+'px monospace';
+for(var i=0;i<cols;i++){x.fillText(ch[Math.floor(Math.random()*ch.length)],i*fs,drops[i]*fs);
+if(drops[i]*fs>c.height&&Math.random()>.975)drops[i]=0;drops[i]++}},55);})();
+</script>
+<script>
+(function(){
+const root=document.documentElement,badge=document.getElementById('sysStatus');
+const LABELS={
+  def:{safe:'System status: secure',warn:'Warning: weak spot detected',danger:'Alert: threat detected'},
+  mfa:{safe:'MFA trainer: secure',warn:'MFA trainer: secure',danger:'MFA trainer: secure'},
+  exposure:{safe:'Exposure: low',warn:'Exposure: moderate',danger:'Exposure: high'},
+  apps:{safe:'Privacy: clean',warn:'Privacy: risky',danger:'Privacy: invasive'}};
+const T0=document.title;let key='',curTier='safe',pending=0;
+const VARS=['--accent','--accent-soft','--line','--ink','--muted','--surface','--surface2','--bg','--hero-bg','--glow','--rain'];
+function hsl2rgb(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return[f(0),f(8),f(4)].map(x=>Math.round(x*255))}
+function paint(h){const p={'--accent':`hsl(${h} 100% 50%)`,'--accent-soft':`hsl(${h} 85% 9%)`,'--line':`hsl(${h} 75% 17%)`,'--ink':`hsl(${h} 100% 91%)`,'--muted':`hsl(${h} 40% 58%)`,'--surface':`hsl(${h} 60% 4%)`,'--surface2':`hsl(${h} 65% 7%)`,'--bg':`hsl(${h} 70% 1.5%)`,'--hero-bg':`hsl(${h} 90% 7%)`,'--glow':hsl2rgb(h,100,50).join(','),'--rain':`hsl(${h} 100% 50%)`};
+  for(const k in p)root.style.setProperty(k,p[k])}
+function clear(){VARS.forEach(k=>root.style.removeProperty(k))}
+const hueOf=sc=>Math.round(sc<=50?144-92*(sc/50):52-60*((sc-50)/50));
+const tierOf=sc=>sc<25?'safe':sc<55?'warn':'danger';
+function state(){
+  const vw=[...document.querySelectorAll('main section.view')].find(x=>!x.hidden);if(!vw)return{v:'def',tier:'safe'};
+  const v=vw.id.slice(2),A=window.__aegis||{};
+  const vis=sel=>[...vw.querySelectorAll(sel)].some(e=>!e.closest('[hidden]'));
+  const sty=(id,k)=>{const e=vw.querySelector(id);return !!e&&(e.getAttribute('style')||'').includes(k)};
+  if(v==='mfa')return{v,tier:'safe'};
+  if(v==='exposure'){const sc=A.exp||0;return{v,tier:tierOf(sc),hue:hueOf(sc)}}
+  if(v==='apps'){const sc=A.apps||0;return{v,tier:tierOf(sc),hue:hueOf(sc)}}
+  if(v==='breach'){return{v:'def',tier:vis('#bpRes.r-bad')?'danger':vis('#bpRes.r-warn')?'warn':'safe'}}
+  if(v==='password'){const on=!!(vw.querySelector('#pw')&&vw.querySelector('#pw').value);
+    if(vis('.p-bad')||(on&&sty('#pwVerdict','--bad')))return{v:'def',tier:'danger'};
+    if(vis('.p-warn')||(on&&sty('#pwVerdict','--warn')))return{v:'def',tier:'warn'};
+    return{v:'def',tier:'safe'}}
+  if(vis('.result.r-bad')||vis('.opt.wrong'))return{v:'def',tier:'danger'};
+  if(vis('.result.r-warn'))return{v:'def',tier:'warn'};
+  return{v:'def',tier:'safe'};
+}
+function apply(){pending=0;const st=state(),k=st.v+'|'+st.tier+'|'+(st.hue===undefined?'':st.hue);if(k===key)return;key=k;
+  const rank={safe:0,warn:1,danger:2},worse=rank[st.tier]>rank[curTier];curTier=st.tier;
+  root.dataset.threat=st.tier;
+  if(st.hue!==undefined)paint(st.hue);else clear();
+  badge.textContent=ZT.T(LABELS[st.v][st.tier]);
+  document.title=(st.tier==='danger'?'[!] ':st.tier==='warn'?'[~] ':'')+T0;
+  if(worse&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const f=document.createElement('div');f.className='flash';document.body.appendChild(f);setTimeout(()=>f.remove(),600)}}
+function queue(){if(!pending)pending=requestAnimationFrame(apply)}
+new MutationObserver(queue).observe(document.querySelector('main'),{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','stroke']});
+addEventListener('hashchange',queue);addEventListener('aegis-score',queue);document.addEventListener('input',queue);document.addEventListener('click',()=>setTimeout(queue,50));
+queue();
+ZT.hooks.push(()=>{key='';apply()});
+})();
+</script>
+<script>ZT.set(ZT.lang())</script>
+</body></html>
